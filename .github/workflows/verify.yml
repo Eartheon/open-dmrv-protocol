@@ -1,0 +1,36 @@
+name: Verify protocol and pilot
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      UV_PYTHON: '3.12'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.2
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:python
+      - run: pnpm interop
+      - run: pnpm package
+      - run: pnpm --dir example-app install --frozen-lockfile
+      - run: pnpm --dir example-app test
+      - run: pnpm --dir example-app test:integration
+      - run: pnpm --dir example-app typecheck
+      - run: pnpm --dir example-app build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-dmrv-distributions
+          path: dist/
+          if-no-files-found: error

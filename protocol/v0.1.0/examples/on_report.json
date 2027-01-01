@@ -1,0 +1,91 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:00fd62ef-5e21-49a7-a4d9-556e04834129",
+    "timestamp": "2027-01-01T07:33:54.548Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "on_report",
+    "correlationId": "urn:uuid:878290f8-bd38-4d90-ab77-ab7f0daa7497",
+    "sender": {
+      "role": "report",
+      "partyId": "https://report.example/party",
+      "agentId": "https://report.example/agent"
+    },
+    "receiver": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    }
+  },
+  "message": {
+    "completedAt": "2027-01-01T07:33:54.547Z",
+    "status": "completed",
+    "claim": {
+      "id": "urn:uuid:80be0190-0665-4f57-94e0-bfc7b383011c",
+      "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+      "issuer": "https://report.example/party",
+      "issuedAt": "2027-01-01T07:33:54.547Z",
+      "type": [
+        "Claim",
+        "ObservationClaim"
+      ],
+      "subject": {
+        "type": "ParcelGroup",
+        "ids": [
+          "https://farm.example/parcels/42"
+        ]
+      },
+      "temporal": {
+        "start": "2025-01-01",
+        "end": "2025-03-31"
+      },
+      "methodologyReference": {
+        "id": "https://profiles.example/observed-temperature",
+        "version": "1.0"
+      },
+      "statement": {
+        "predicate": "https://profiles.example/temperature",
+        "object": {
+          "value": 26.5,
+          "unit": "Cel",
+          "observed": "2025-03-12"
+        }
+      },
+      "evidence": [
+        {
+          "id": "urn:uuid:1d6f4c6d-9270-4109-8763-a29da00c825d",
+          "digest": "sha256:844ef10349984ad14365e0f52a08741d00102a9ed9e94706b8743bd647ae9509"
+        }
+      ],
+      "limitations": [
+        "One synthetic observation."
+      ],
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-jcs-2019",
+        "created": "2027-01-01T07:33:54.547Z",
+        "verificationMethod": "https://report.example/keys/1",
+        "proofPurpose": "assertionMethod",
+        "domain": "network.example",
+        "proofValue": "z3iTN38bnYx1vgFo2DnT2n92P2nNvd5xMg6VGF4QSx5sfoioTmHhgtuX7hyKAU8pARQ4WyTF7HPKWdNnUJK1wWs2G"
+      }
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.548Z",
+    "verificationMethod": "https://report.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:00fd62ef-5e21-49a7-a4d9-556e04834129",
+    "proofValue": "z3kcAsanzxyAu5vkzBi58nSg4ER794cyxc8h6D4Dg6B1GHMZrHMQBXgnsbZNaVGatyNx6ms2bgR5XFQqf1zLS5yBk"
+  }
+}

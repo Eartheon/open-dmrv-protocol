@@ -1,0 +1,50 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:06c0851b-25e7-470a-b927-b1a5b1289a98",
+    "timestamp": "2027-01-01T07:33:54.255Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "register",
+    "sender": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    },
+    "receiver": {
+      "role": "register",
+      "partyId": "https://register.example/party",
+      "agentId": "https://register.example/agent"
+    },
+    "callbackUri": "https://implement.example/on_register"
+  },
+  "message": {
+    "registrations": [
+      {
+        "kind": "Activity",
+        "object": {
+          "id": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+          "subjects": [
+            "https://farm.example/parcels/42"
+          ]
+        }
+      }
+    ]
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.255Z",
+    "verificationMethod": "https://implement.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:06c0851b-25e7-470a-b927-b1a5b1289a98",
+    "proofValue": "z2fJM4yu3q8LiR2YbvyBeMnXAvWG5xBk87Nbdm9VjpAuxStEHbky5kKQ7mZRhb5AN8M44htb59s4sgtfna4U6W5hK"
+  }
+}

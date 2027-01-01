@@ -1,4 +1,5 @@
-import { NewProject } from '@/components/application';
+import { Home } from '@/components/pilot';
+
 export default function Page() {
-    return <NewProject />;
+    return <Home initial='create' />;
 }

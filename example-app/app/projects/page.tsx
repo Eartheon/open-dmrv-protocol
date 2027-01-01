@@ -1,2 +1,5 @@
-import { ProjectBrowser } from '@/components/application';
-export default function Page(){return <ProjectBrowser/>;}
+import { Home } from '@/components/pilot';
+
+export default function Page() {
+    return <Home initial='list' />;
+}

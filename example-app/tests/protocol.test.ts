@@ -1,14 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { canonicalize, keypair, signObject, verifyObject, digest, hash } from '../server/crypto.ts';
-import { calculate, makeEnvelope, validateEnvelopeShape, ack, clone } from '../server/protocol.ts';
-import { assetPath } from '../server/assets.ts';
+import { assess, fields, months, profiles, replay, template } from '../pilot/profiles.ts';
+import { capture, root } from '../pilot/assurance.ts';
+import { verbs, makePlan } from '../pilot/network.ts';
 import { claimSemantics, claimContext, ontologyTerms } from '../lib/semantics.ts';
-import { journeySteps, roleForStep } from '../lib/journey.ts';
 import { areaHa, parcels } from '../lib/model.ts';
 
-const csv =
-    'sample,baselineSocPct,currentSocPct,bulkDensity,depthCm,rockFraction\nS01,1.10,1.20,1.3,30,0.05\nS02,1.15,1.25,1.3,30,0.05\nS03,1.12,1.22,1.3,30,0.05\n';
+const input = {
+    name: 'Field test',
+    start: '2024-01-23',
+    end: '2024-06-10',
+    creditStart: '2024-01-01',
+    creditEnd: '2029-01-01',
+    register: 'bharat',
+    monitor: 'terra',
+    report: 'terra',
+    verify: 'audit',
+    buffer: 10,
+    sites: ['field-042'],
+    profiles: ['SOC'],
+};
+const plan = makePlan(input),
+    csv = template(plan, true),
+    scenes = replay(plan);
+const evaluate = (text = csv) => assess(plan, text, scenes);
+const codes = (text: string) => evaluate(text).qc.findings.map((x) => x.code);
 test('JCS handles key ordering, ECMAScript numbers and Unicode deterministically', () => {
     assert.equal(canonicalize({ z: -0, a: 'soil', b: 1e-7 }), '{"a":"soil","b":1e-7,"z":0}');
     assert.equal(digest({ b: 2, a: 1 }), digest({ a: 1, b: 2 }));
@@ -27,7 +44,7 @@ test('Proof purpose, challenge and domain are also signed', () => {
     const keys = keypair(),
         original = signObject({ id: 'request' }, keys.privateKey, 'key-1', 'authentication', 'message-1');
     for (const field of ['proofPurpose', 'challenge', 'domain']) {
-        const changed = clone(original);
+        const changed = structuredClone(original);
         changed.proof[field] = 'forged';
         assert.equal(verifyObject(changed, keys.publicKey), false);
     }
@@ -43,30 +60,25 @@ test('A valid outer signature does not repair a tampered inner claim', () => {
 });
 test('An honestly signed wrong quantity remains cryptographically valid', () => {
     const keys = keypair(),
-        correct = calculate(csv, 1),
-        doc = signObject({ value: correct.netTCO2e + 100 }, keys.privateKey, 'reporter');
+        correct = evaluate().results[0],
+        doc = signObject({ value: correct.net + 100 }, keys.privateKey, 'reporter');
     assert.equal(verifyObject(doc, keys.publicKey), true);
-    assert.notEqual(doc.value, correct.netTCO2e);
+    assert.equal(assess(plan, csv, scenes, { SOC: doc.value }).qc.blocking, true);
 });
 test('Exact asset bytes have different hashes after tampering', () => {
-    assert.notEqual(hash(csv).toString('hex'), hash(csv.replace('1.20', '9.20')).toString('hex'));
+    assert.notEqual(hash(csv).toString('hex'), hash(csv.replace('1.2', '9.2')).toString('hex'));
 });
 test('Illustrative stock calculation has reproducible units and deductions', () => {
-    const r = calculate(csv, 1);
-    assert.equal(r.deltaTCPerHa, 3.705);
-    assert.equal(r.netTCO2e, 10.548);
-    assert.equal(r.samples, 3);
+    const r = evaluate().results[0];
+    assert.equal(r.gross, 276.80195);
+    assert.equal(r.net, 249.121755);
+    assert.equal(r.unit, 'tCO2e');
 });
 test('Missing and malformed observations fail with a monitoring correction', () => {
-    assert.throws(
-        () => calculate('incorrect header\n', 1),
-        (e: any) => e.retryFrom === 'monitor'
-    );
-    assert.throws(
-        () => calculate(csv.replace('1.3', '-1'), 1),
-        (e: any) => e.code === 'INVALID_EVIDENCE'
-    );
-    assert.throws(() => calculate(csv.split('\n').slice(0, 3).join('\n'), 1));
+    assert.throws(() => evaluate('incorrect header\n'), /header/);
+    assert.ok(codes(csv.replace('1.3', '-1')).includes('VALUE_OUT_OF_RANGE'));
+    assert.ok(codes(template(plan, false)).includes('REQUIRED_PARAM_MISSING'));
+    assert.throws(() => evaluate(csv.replace('field-042', 'field-043')), /parcel/);
 });
 test('Map polygons use real geographic coordinates and derived hectares', () => {
     for (const p of parcels) {
@@ -84,33 +96,78 @@ test('Claim structure uses exact AgrO, ENVO and RESEO types and relationships', 
     assert.equal(claimContext.hasDataSource['@id'], 'reseo:hasDataSource');
     assert.deepEqual([...new Set(ontologyTerms.map((t) => t.ontology))], ['AgrO', 'ENVO', 'RESEO']);
 });
-test('Request context binds the actual verb, role, project and callback URL', () => {
-    const project = { id: '00000000-0000-4000-8000-000000000001', revision: 3, transaction_id: 'urn:uuid:00000000-0000-4000-8000-000000000002' };
-    const envelope = makeEnvelope('monitor', 'measurement', project, { activityId: 'urn:activity' });
-    assert.doesNotThrow(() => validateEnvelopeShape(envelope, 'monitor', 'measurement'));
-    assert.ok(envelope.context.callbackUri.endsWith('/on_monitor'));
-    assert.equal(envelope.context.projectRevision, 3);
-    const altered = clone(envelope);
-    altered.context.callbackUri = 'https://unregistered.example/callback';
-    assert.throws(
-        () => validateEnvelopeShape(altered, 'monitor', 'measurement'),
-        (e: any) => e.code === 'INVALID_ENVELOPE'
+test('Five actions; one party can monitor and report but cannot verify itself', () => {
+    assert.deepEqual(verbs, ['register', 'monitor', 'report', 'verify', 'attest']);
+    assert.equal(plan.roles.monitor, plan.roles.report);
+    assert.throws(() => makePlan({ ...input, verify: 'terra' }), /independent/);
+    assert.throws(() => makePlan({ ...input, report: 'grove' }), /authorised/);
+});
+test('Dates include partial months; empty browser inputs do not throw', () => {
+    assert.deepEqual(months({ ...plan, start: '' }), []);
+    assert.deepEqual(months(plan), ['2024-01-23', '2024-02-01', '2024-03-01', '2024-04-01', '2024-05-01', '2024-06-01']);
+    assert.throws(() => makePlan({ ...input, end: '2024-02-30' }), /period/);
+    assert.throws(() => makePlan({ ...input, end: '2027-02-01' }), /period/);
+});
+test('Missing, duplicated or altered scenes block completion for any parcel', () => {
+    const p = { ...plan, sites: fields },
+        s = replay(p);
+    assert.equal(s.length, 18);
+    for (const broken of [s.slice(1), [...s, s[0]], [{ ...s[0], ndvi: 0 }, ...s.slice(1)]]) {
+        assert.equal(assess(p, template(p, true), broken).qc.findings[0].code, 'SATELLITE_COVERAGE');
+    }
+});
+test('Cloud masks are deterministic PNG fixtures', () => {
+    assert.equal(capture(10).toString('ascii', 1, 4), 'PNG');
+    assert.deepEqual(capture(10), capture(10));
+    assert.notDeepEqual(capture(10), capture(11));
+});
+test('Evidence tree commits to order and duplicates an odd last node', () => {
+    assert.equal(root(['a', 'b', 'c']), digest([digest(['a', 'b']), digest(['c', 'c'])]));
+    assert.notEqual(root(['a', 'b']), root(['b', 'a']));
+    assert.throws(() => root([]));
+});
+for (const [change, code] of [
+    [csv.replace(',%,', ',ha,'), 'UNIT_MISMATCH'],
+    [csv.replace(',lab', ',none'), 'MISSING_SUPPORTING_EVIDENCE'],
+    [csv.replace('10.772050', '12.772050'), 'GEO_OUTSIDE_SITE'],
+    [csv.replace('10.772050', ''), 'GEO_MISSING'],
+    [csv.replace(plan.end, '2023-06-01'), 'OBSERVED_OUTSIDE_PERIOD'],
+    [csv.replace('1.2,%', '0.5,%'), 'NEGATIVE_RESULT'],
+])
+    test('QC rejects ' + code, () => assert.ok(codes(change).includes(code)));
+test('Repeated numeric rows count once and incur a single warning penalty', () => {
+    const row = csv.split('\r\n')[1].replace('1.1,%', '1.10,%');
+    const a = evaluate(csv + row + '\n' + row);
+    assert.deepEqual(a.results, evaluate().results);
+    assert.equal(a.qc.score, 95);
+});
+test('Distinct Must fix codes cost 15 points each, notes cost zero', () => {
+    assert.equal(evaluate(csv.replaceAll(',lab', ',none').replaceAll(',%,', ',kg,')).qc.score, 70);
+    const a = assess(plan, csv, scenes, { SOC: 1 });
+    assert.equal(a.qc.score, 100);
+    assert.equal(a.qc.findings[0].severity, 'Note');
+});
+test('Grid meter gaps and outliers are visible', () => {
+    const p = makePlan({ ...input, profiles: ['RENEWABLE-GRID'] });
+    const data = template(p, true).split('\r\n');
+    data.splice(1, 2);
+    for (const [i, n] of [50, 52, 54, 900].entries()) data[i + 1] = data[i + 1].replace(',55,', `,${n},`);
+    assert.deepEqual(
+        assess(p, data.join('\n'), scenes).qc.findings.map((f) => f.code),
+        ['DATA_GAP', 'OUTLIER']
     );
-    assert.throws(() => validateEnvelopeShape(envelope, 'monitor', 'reporter'));
 });
-test('One guided step maps to one accountable profile', () => {
-    assert.equal(journeySteps.length, 6);
-    assert.equal(roleForStep('consent'), 'controller');
-    assert.equal(roleForStep('register'), 'implementer');
-    assert.equal(roleForStep('verify'), 'verifier');
-    assert.equal(roleForStep('attest'), 'attester');
-});
-test('Asset resolver rejects path traversal outside public asset storage', () => {
-    assert.throws(() => assetPath('../.env.local'));
-    assert.throws(() => assetPath('assets/../../runtime/keys.private.json'));
-    assert.ok(assetPath('assets/project/file.csv').endsWith('file.csv'));
-});
-test('ACK and NACK are explicit transport responses', () => {
-    assert.deepEqual(ack(), { ack: { status: 'ACK' }, error: null });
-    assert.equal(ack('NACK', { code: 'INVALID_SIGNATURE' }).error?.code, 'INVALID_SIGNATURE');
+test('All nine methods produce distinct outcomes without a combined total', () => {
+    const p = makePlan({ ...input, profiles: Object.keys(profiles) });
+    const a = assess(p, template(p, true), scenes);
+    assert.equal(a.qc.blocking, false);
+    assert.equal(a.results.length, 9);
+    assert.deepEqual(
+        a.results.filter((r) => r.unit === 'ha').map((r) => [r.code, r.net, r.buffer]),
+        [
+            ['REGEN', 4, 0],
+            ['BIO', 2, 0],
+        ]
+    );
+    assert.equal(a.results.find((r) => r.code === 'RENEWABLE-GRID')!.net, 213.84);
 });

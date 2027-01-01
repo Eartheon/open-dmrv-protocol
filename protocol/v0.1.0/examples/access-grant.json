@@ -1,0 +1,19 @@
+{
+  "id": "urn:uuid:6fde0736-2b14-41b7-93fa-3c51b33a1c7f",
+  "type": "AccessGrant",
+  "requester": "https://verify.example/party",
+  "assetId": "urn:uuid:0a8db291-c357-46a5-a424-654795d7d04f",
+  "periodId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+  "purpose": "independent-verification",
+  "expires": 1798788954615,
+  "expectedDigest": "sha256:a479b9f075d613540aebad2357c429e6983ce9352611f84b388233c396e5625a",
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.615Z",
+    "verificationMethod": "https://monitor.example/keys/1",
+    "proofPurpose": "capabilityDelegation",
+    "domain": "network.example",
+    "proofValue": "z91RqQx32frSSGtgvHdd5rNGhXcDJfujTTRNvFpDKKA6PhGc8BMs5y7SYAg9ENiZo8WSxw9gYmkxRJvP5UKsdDsN"
+  }
+}

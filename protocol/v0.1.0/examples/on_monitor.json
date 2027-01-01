@@ -1,0 +1,82 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:605e0696-8187-47f1-9298-1bab49c51c00",
+    "timestamp": "2027-01-01T07:33:54.526Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "on_monitor",
+    "correlationId": "urn:uuid:df335946-6ef4-466a-9340-419b56bd6c20",
+    "sender": {
+      "role": "monitor",
+      "partyId": "https://monitor.example/party",
+      "agentId": "https://monitor.example/agent"
+    },
+    "receiver": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    }
+  },
+  "message": {
+    "completedAt": "2027-01-01T07:33:54.526Z",
+    "status": "completed",
+    "evidenceManifest": {
+      "id": "urn:uuid:1d6f4c6d-9270-4109-8763-a29da00c825d",
+      "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+      "issuer": "https://monitor.example/party",
+      "issuedAt": "2027-01-01T07:33:54.526Z",
+      "type": "EvidenceManifest",
+      "registration": {
+        "id": "urn:uuid:baded2c1-580b-4749-90af-04cf1c7b899b",
+        "digest": "sha256:92b164c071522f23f763824c9532aaf5d827eeef7804374f38cbd93009490607"
+      },
+      "subjects": [
+        "https://farm.example/parcels/42"
+      ],
+      "temporal": {
+        "start": "2025-01-01",
+        "end": "2025-03-31"
+      },
+      "assets": [
+        {
+          "id": "urn:uuid:0a8db291-c357-46a5-a424-654795d7d04f",
+          "name": "reading.csv",
+          "mediaType": "text/csv",
+          "custodian": "https://monitor.example/party",
+          "sizeBytes": 45,
+          "digest": "sha256:a479b9f075d613540aebad2357c429e6983ce9352611f84b388233c396e5625a",
+          "accessService": "https://monitor.example/evidence/access-grants"
+        }
+      ],
+      "limitations": [
+        "One synthetic observation."
+      ],
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-jcs-2019",
+        "created": "2027-01-01T07:33:54.526Z",
+        "verificationMethod": "https://monitor.example/keys/1",
+        "proofPurpose": "assertionMethod",
+        "domain": "network.example",
+        "proofValue": "z4aNRvNDVyuRYBEijb6RhjbigK9HNrKZqcsuZwuTqKb79wdKN7gxQShNCi12aDh3iybRV6ciWNtJkTHYSu24MuinE"
+      }
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.526Z",
+    "verificationMethod": "https://monitor.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:605e0696-8187-47f1-9298-1bab49c51c00",
+    "proofValue": "z2rNPPZwTnY9Yo2LQvk2d6BVfVMtBwYDmxijdCW65x9n3khPFs2eRRTQQd8hAWuFnaSKBWdyBzQFrckynUaRNNA8e"
+  }
+}

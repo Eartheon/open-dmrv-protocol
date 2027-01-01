@@ -1,0 +1,47 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:3fc94ca4-6a3d-4cca-b641-bf281c364865",
+    "timestamp": "2027-01-01T07:33:54.580Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "attest",
+    "sender": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    },
+    "receiver": {
+      "role": "attest",
+      "partyId": "https://attest.example/party",
+      "agentId": "https://attest.example/agent"
+    },
+    "callbackUri": "https://implement.example/on_attest"
+  },
+  "message": {
+    "claim": {
+      "id": "urn:uuid:80be0190-0665-4f57-94e0-bfc7b383011c",
+      "digest": "sha256:c93863a47f9964760b6f63a28a77aa9d525aee6b7b300e41bc5811cfdeb0a242"
+    },
+    "verificationResult": {
+      "id": "urn:uuid:0d043d5d-f52d-432e-bf4a-5e633e817209",
+      "digest": "sha256:4c0ecb69007e0770b8bc291d55f5aaf4986a9db6c67d9e38731d8a302cb4cbc2"
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.580Z",
+    "verificationMethod": "https://implement.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:3fc94ca4-6a3d-4cca-b641-bf281c364865",
+    "proofValue": "z5yp5VbUcTuxhEgx4s29fUdc7SUARqtYt5Q2vusXR6JoEETvH2DgGRQomufnzWtVZ2xfaEx44x8FHdoe9eWTWf5eT"
+  }
+}

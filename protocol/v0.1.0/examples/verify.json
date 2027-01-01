@@ -1,0 +1,47 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:ed657d87-c927-4072-845d-6d56b0baa16a",
+    "timestamp": "2027-01-01T07:33:54.559Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "verify",
+    "sender": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    },
+    "receiver": {
+      "role": "verify",
+      "partyId": "https://verify.example/party",
+      "agentId": "https://verify.example/agent"
+    },
+    "callbackUri": "https://implement.example/on_verify"
+  },
+  "message": {
+    "claim": {
+      "id": "urn:uuid:80be0190-0665-4f57-94e0-bfc7b383011c",
+      "digest": "sha256:c93863a47f9964760b6f63a28a77aa9d525aee6b7b300e41bc5811cfdeb0a242"
+    },
+    "verificationScope": [
+      "authenticity",
+      "evidenceIntegrity"
+    ]
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.560Z",
+    "verificationMethod": "https://implement.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:ed657d87-c927-4072-845d-6d56b0baa16a",
+    "proofValue": "z3ksDMuvmgoCCEMBGKhKUS6nFkvf1sNFDg2S5PEYxFZ2AyPBfdqx8Wju85S8HXAEPZ4dgWxb2ed7y7Z65A6rCMito"
+  }
+}
