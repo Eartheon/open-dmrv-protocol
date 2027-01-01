@@ -1,0 +1,54 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:878290f8-bd38-4d90-ab77-ab7f0daa7497",
+    "timestamp": "2027-01-01T07:33:54.538Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "report",
+    "sender": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    },
+    "receiver": {
+      "role": "report",
+      "partyId": "https://report.example/party",
+      "agentId": "https://report.example/agent"
+    },
+    "callbackUri": "https://implement.example/on_report"
+  },
+  "message": {
+    "evidence": [
+      {
+        "id": "urn:uuid:1d6f4c6d-9270-4109-8763-a29da00c825d",
+        "digest": "sha256:844ef10349984ad14365e0f52a08741d00102a9ed9e94706b8743bd647ae9509"
+      }
+    ],
+    "methodologies": [
+      {
+        "id": "https://profiles.example/observed-temperature",
+        "version": "1.0"
+      }
+    ],
+    "claimTypes": [
+      "ObservationClaim"
+    ]
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.538Z",
+    "verificationMethod": "https://implement.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:878290f8-bd38-4d90-ab77-ab7f0daa7497",
+    "proofValue": "z5RhEZGnkTmdadDJ1r7FgLqsLWHg8ZeLCLYBNz9Pw3FSUYRqSb6BQ4aTv8FKEXLofN7X3RmfLsR92WdiPEWh3GweG"
+  }
+}

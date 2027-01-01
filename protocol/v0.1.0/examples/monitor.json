@@ -1,0 +1,61 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:df335946-6ef4-466a-9340-419b56bd6c20",
+    "timestamp": "2027-01-01T07:33:54.520Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "monitor",
+    "sender": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    },
+    "receiver": {
+      "role": "monitor",
+      "partyId": "https://monitor.example/party",
+      "agentId": "https://monitor.example/agent"
+    },
+    "callbackUri": "https://implement.example/on_monitor"
+  },
+  "message": {
+    "registration": {
+      "id": "urn:uuid:baded2c1-580b-4749-90af-04cf1c7b899b",
+      "digest": "sha256:92b164c071522f23f763824c9532aaf5d827eeef7804374f38cbd93009490607"
+    },
+    "observationRequest": {
+      "temporal": {
+        "start": "2025-01-01",
+        "end": "2025-03-31"
+      },
+      "spatial": {
+        "crs": "OGC:CRS84",
+        "bbox": [
+          79.08,
+          10.77,
+          79.09,
+          10.78
+        ]
+      },
+      "phenomena": [
+        "temperature"
+      ]
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.520Z",
+    "verificationMethod": "https://implement.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:df335946-6ef4-466a-9340-419b56bd6c20",
+    "proofValue": "z2TdP9NkwzgAzsnB5kEXrqAHqmvcFMDovxMqiVm9RnJFDBBwYYPihSb5rxJeafL4f6M9vfsMtyVd6oGVD1vwHEJC9"
+  }
+}

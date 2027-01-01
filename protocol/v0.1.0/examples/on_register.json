@@ -1,0 +1,61 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:f4705008-44f0-48c3-b8ba-4152163cd813",
+    "timestamp": "2027-01-01T07:33:54.509Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "on_register",
+    "correlationId": "urn:uuid:06c0851b-25e7-470a-b927-b1a5b1289a98",
+    "sender": {
+      "role": "register",
+      "partyId": "https://register.example/party",
+      "agentId": "https://register.example/agent"
+    },
+    "receiver": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    }
+  },
+  "message": {
+    "completedAt": "2027-01-01T07:33:54.509Z",
+    "status": "completed",
+    "registrationResults": [
+      {
+        "id": "urn:uuid:baded2c1-580b-4749-90af-04cf1c7b899b",
+        "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+        "issuer": "https://register.example/party",
+        "issuedAt": "2027-01-01T07:33:54.509Z",
+        "type": "RegistrationResult",
+        "objectId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+        "status": "accepted",
+        "proof": {
+          "type": "DataIntegrityProof",
+          "cryptosuite": "ecdsa-jcs-2019",
+          "created": "2027-01-01T07:33:54.509Z",
+          "verificationMethod": "https://register.example/keys/1",
+          "proofPurpose": "assertionMethod",
+          "domain": "network.example",
+          "proofValue": "z56M9q6tqMdRxSAp6xuBLLnW3sBGVVdc2CjjA3H4AgaPV1zF2B25vn9XbvLxVtLMDkaUFR8iGaUMbsWaHbojXUUm7"
+        }
+      }
+    ]
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.509Z",
+    "verificationMethod": "https://register.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:f4705008-44f0-48c3-b8ba-4152163cd813",
+    "proofValue": "z2i7aTzpnZQVkrK1SiERuBcPCTRNLB7JUW7ekJLTaM8AtY5fyJT1V228mcqN1xfqccCEN3pUTo42AyqoWmAfFJ8hm"
+  }
+}

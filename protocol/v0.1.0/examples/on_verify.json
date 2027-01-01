@@ -1,0 +1,79 @@
+{
+  "context": {
+    "protocol": "org.open-dmrv",
+    "version": "0.1.0",
+    "profile": "core",
+    "messageId": "urn:uuid:b5e13c0d-1bd9-4bf8-9ee9-edc527e2df95",
+    "timestamp": "2027-01-01T07:33:54.568Z",
+    "domain": "agriculture",
+    "transactionId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+    "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+    "subjects": [
+      "https://farm.example/parcels/42"
+    ],
+    "action": "on_verify",
+    "correlationId": "urn:uuid:ed657d87-c927-4072-845d-6d56b0baa16a",
+    "sender": {
+      "role": "verify",
+      "partyId": "https://verify.example/party",
+      "agentId": "https://verify.example/agent"
+    },
+    "receiver": {
+      "role": "implement",
+      "partyId": "https://implement.example/party",
+      "agentId": "https://implement.example/agent"
+    }
+  },
+  "message": {
+    "completedAt": "2027-01-01T07:33:54.568Z",
+    "status": "completed",
+    "verificationResult": {
+      "id": "urn:uuid:0d043d5d-f52d-432e-bf4a-5e633e817209",
+      "activityId": "urn:uuid:ca8963dc-12f9-4815-b673-5ab42efff17d",
+      "issuer": "https://verify.example/party",
+      "issuedAt": "2027-01-01T07:33:54.568Z",
+      "type": "VerificationResult",
+      "claim": {
+        "id": "urn:uuid:80be0190-0665-4f57-94e0-bfc7b383011c",
+        "digest": "sha256:c93863a47f9964760b6f63a28a77aa9d525aee6b7b300e41bc5811cfdeb0a242"
+      },
+      "verificationScope": [
+        "authenticity",
+        "evidenceIntegrity"
+      ],
+      "procedure": "https://verify.example/procedures/1",
+      "independentOf": [
+        "https://implement.example/party",
+        "https://monitor.example/party",
+        "https://report.example/party"
+      ],
+      "outcome": "verified_with_qualifications",
+      "findings": [
+        {
+          "code": "SYNTHETIC",
+          "severity": "qualification",
+          "message": "Synthetic demonstration only."
+        }
+      ],
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-jcs-2019",
+        "created": "2027-01-01T07:33:54.568Z",
+        "verificationMethod": "https://verify.example/keys/1",
+        "proofPurpose": "assertionMethod",
+        "domain": "network.example",
+        "proofValue": "z5rxPvxWRGWZ3zJ6NFTdQtGmRcmydAZRSmWwgw6RCkKrw1tDbo4a4LSukUBxgM55t6ZUjcSMiSWauZkeGRvsXuJ7B"
+      }
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.568Z",
+    "verificationMethod": "https://verify.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:b5e13c0d-1bd9-4bf8-9ee9-edc527e2df95",
+    "proofValue": "z5dKqr99B8TNiyYY9VQuB8D9NTxzx32zwGUwvprTiFoSkbipB2J2UzeH4bDNfBYfkQ1SLxHeUVCqxT7k2AuZHLeRr"
+  }
+}

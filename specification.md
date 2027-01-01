@@ -1,5 +1,7 @@
 # Open dMRV Protocol Specification
 
+> For implementation use the [v0.1.0 HTTP binding and wire rules](protocol/v0.1.0/README.md), [OpenAPI](protocol/v0.1.0/openapi.json) and [JSON Schema](protocol/v0.1.0/schema.json). This earlier discussion draft provides design background. Its illustrative messages and versioned paths differ from the executable contract.
+
 **Version:** 0.0.1  
 **Status:** Discussion Draft  
 **Date:** 8 September 2026  
@@ -290,6 +292,8 @@ A completed callback SHOULD use the following wrapper:
 
 The action-specific property is `registrationResults`, `evidenceManifest`, `claim`, `verificationResult` or `attestation` as applicable.
 
+The [period-report profile](oncm-pilot.md) proposes an opt-in `periodReport` alternative to `claim` for `on_report`. Both parties MUST agree to that profile before using the alternative. A baseline receiver can continue to require `claim`.
+
 A failed callback SHOULD use:
 
 ```json
@@ -399,6 +403,8 @@ Minimum request fields include the Activity, MonitoredSubject, observation speci
 `report` transforms one or more EvidenceManifests into a structured Claim. The request MUST identify the reporter, the rule or method applied, the subject, evidence and intended claim type. Calculations and algorithms run outside the protocol.
 
 `on_report` returns a signed Claim or a failure. A report MUST state material assumptions and limitations. It MUST NOT imply verification or attestation merely because it is signed by its issuer.
+
+When a negotiated domain profile groups multiple Claims into a signed report, each Claim MUST remain independently identifiable, signed and bound to its own methodology and evidence. The report MUST fix the ordered membership and version of those Claims. A verification referring to the group MUST identify the exact signed report and account for each member. An attestation MUST preserve the scope, quantities and qualifications of the accepted review. A revision to any member requires a new report and a new review before attestation.
 
 ### 5.4 `verify` / `on_verify`
 
@@ -1111,6 +1117,8 @@ Example mapping:
 The same Activity MAY support biodiversity and ecosystem-condition Claims, including habitat extent, condition, fragmentation, species observations, acoustic indices, eDNA results and restoration actions. Biodiversity methodology details stay in external profiles and standards.
 
 For an Open Network for Carbon Markets deployment, compatible catalog or network services MAY discover projects, evidence providers, assurance providers and processing services. Open dMRV carries the signed assurance chain independently of the discovery mechanism. The carbon programme retains control over methodology approval, eligibility, issuance and retirement.
+
+See the [ONCM pilot profile](oncm-pilot.md) for a proposed application of these rules to independent workspaces. Discovery, participant authorisation, evidence access and integrity checks are supporting services. They add no core actions.
 
 ## 13. Other government use cases
 

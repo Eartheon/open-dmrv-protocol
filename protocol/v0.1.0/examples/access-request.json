@@ -1,0 +1,18 @@
+{
+  "id": "urn:uuid:cbae2e52-a39e-46c0-8752-6503bdd2f76b",
+  "type": "AccessRequest",
+  "requester": "https://verify.example/party",
+  "assetId": "urn:uuid:0a8db291-c357-46a5-a424-654795d7d04f",
+  "periodId": "urn:uuid:734b181b-5e04-4624-b544-7a539e4133af",
+  "purpose": "independent-verification",
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.611Z",
+    "verificationMethod": "https://verify.example/keys/1",
+    "proofPurpose": "authentication",
+    "domain": "network.example",
+    "challenge": "urn:uuid:cbae2e52-a39e-46c0-8752-6503bdd2f76b",
+    "proofValue": "z5RZBGdV4rmetBfU6jA6rdxm4zXvjW6Bnqraa3kK7y6jF4VrfLePQnHtJBme1F4MPdYo2KVzeVtfu44dJ9ht7bjci"
+  }
+}

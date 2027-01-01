@@ -1,0 +1,10 @@
+{
+  "ack": {
+    "status": "NACK"
+  },
+  "error": {
+    "code": "SCHEMA_INVALID",
+    "message": "Missing receiver.",
+    "pointer": "/context/receiver"
+  }
+}

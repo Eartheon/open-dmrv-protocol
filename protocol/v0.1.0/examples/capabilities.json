@@ -1,0 +1,28 @@
+{
+  "protocol": "org.open-dmrv",
+  "version": "0.1.0",
+  "partyId": "https://monitor.example/party",
+  "agentId": "https://monitor.example/agent",
+  "baseUrl": "https://monitor.example",
+  "actions": [
+    "monitor"
+  ],
+  "profiles": [
+    "core"
+  ],
+  "verificationMethods": [
+    "https://monitor.example/keys/1"
+  ],
+  "retentionDays": 365,
+  "mediaType": "application/vnd.open-dmrv+json;version=0.1.0",
+  "issuedAt": "2027-01-01T07:33:54.604Z",
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.604Z",
+    "verificationMethod": "https://monitor.example/keys/1",
+    "proofPurpose": "assertionMethod",
+    "domain": "network.example",
+    "proofValue": "z5esq8X5jSny6GxsseK1eoCAJs6iBKtuiiPXZ1rdZe5oKHMEPoTJhvcJ9RPDinZPnrWSfCVW8ACoAuLZRpjLd3nfe"
+  }
+}

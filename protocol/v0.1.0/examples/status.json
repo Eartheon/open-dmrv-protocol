@@ -1,0 +1,16 @@
+{
+  "objectId": "urn:uuid:dc5349aa-5a2f-4000-b36e-f65a37ab3ce9",
+  "objectType": "Attestation",
+  "issuer": "https://attest.example/party",
+  "effectiveFrom": "2027-01-01T07:33:54.588Z",
+  "status": "active",
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2027-01-01T07:33:54.599Z",
+    "verificationMethod": "https://attest.example/keys/1",
+    "proofPurpose": "assertionMethod",
+    "domain": "network.example",
+    "proofValue": "z2ykhpiSCxySu33GBLxBFd3vpbEoKLnp1HUgmo389Tk3SQqpdFfdH3XxRJda5QotEaqFxu8M3toxfxAYWDATbY87i"
+  }
+}

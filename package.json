@@ -1,0 +1,26 @@
+{
+  "name": "open-dmrv-protocol",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.1.2",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "generate": "node tools/generate.mjs",
+    "check": "node tools/generate.mjs --check",
+    "fixtures": "node tools/fixtures.mjs",
+    "interop": "node examples/interop/implementer.mjs",
+    "package": "pnpm check && uv run --locked --project sdks/python python tools/package.py",
+    "test:python": "uv run --locked --project sdks/python python -m unittest discover -s tests",
+    "test": "pnpm check && node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit --strict --module nodenext --target es2023 tests/sdk.ts"
+  },
+  "devDependencies": {
+    "@open-dmrv/sdk": "workspace:*",
+    "@types/node": "^24.0.0",
+    "json-schema-to-typescript": "^18.3.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3"
+  }
+}

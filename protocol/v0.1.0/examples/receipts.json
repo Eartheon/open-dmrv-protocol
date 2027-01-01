@@ -1,0 +1,182 @@
+{
+  "register": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:06c0851b-25e7-470a-b927-b1a5b1289a98",
+    "receiver": "https://register.example/party",
+    "receivedAt": "2027-01-01T07:33:54.505Z",
+    "digest": "sha256:a73c8c1b91008f182b319bd1c2d8867ff0ee99d2c7f9a460aedf1167d49a3c84",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.505Z",
+      "verificationMethod": "https://register.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "zLU65VY3bY4cK8kWf7W1ZK5SMvPviedWfL3JyL2Rp2pq4GrPi6gLgUfYjJn2ZxkqzMu4F8qrUs9Ti9rvnGyaogoM"
+    }
+  },
+  "on_register": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:f4705008-44f0-48c3-b8ba-4152163cd813",
+    "receiver": "https://implement.example/party",
+    "receivedAt": "2027-01-01T07:33:54.520Z",
+    "digest": "sha256:11dcb4fdd9a8306291a071e6e85764ee08716f3c63893c31a991514fe86a101d",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.520Z",
+      "verificationMethod": "https://implement.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "z3nFRXiPWbxYjLtwyqakhhyofN5Kg54s7qvCgscjwbW1F99pP3VPeMY3ZJVrvqR39WAA1xCareFLxKwUJryr9HDRY"
+    }
+  },
+  "monitor": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:df335946-6ef4-466a-9340-419b56bd6c20",
+    "receiver": "https://monitor.example/party",
+    "receivedAt": "2027-01-01T07:33:54.526Z",
+    "digest": "sha256:44e01ff6d1d3109635e890bc253ba6b184838ffd0f13f10d9b6013283a6737e9",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.526Z",
+      "verificationMethod": "https://monitor.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "zvPGeAANV3MgsGrQmNLHMm36G3fmTAoHvDAsaPEDY12T9BgrRZM3rVQaZ6B2KeUmXhCzobB1BEFS1kjuRdhynRyS"
+    }
+  },
+  "on_monitor": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:605e0696-8187-47f1-9298-1bab49c51c00",
+    "receiver": "https://implement.example/party",
+    "receivedAt": "2027-01-01T07:33:54.538Z",
+    "digest": "sha256:a1e6f4b5b8c2a50e0307624a2b3f06a2b42aa19f821ca2a354b81dd7b2f40a8c",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.538Z",
+      "verificationMethod": "https://implement.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "zJ25ySLTEP98xnupLv18415CNswgBDtsszPXjoicMPWV5tzFsqxJxHA6sS6GFEwkBNvRKEjmTM9C2kJwV5rhbrX3"
+    }
+  },
+  "report": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:878290f8-bd38-4d90-ab77-ab7f0daa7497",
+    "receiver": "https://report.example/party",
+    "receivedAt": "2027-01-01T07:33:54.547Z",
+    "digest": "sha256:5c8b90d638ec8257b1836ad2bbd70d901d29ef694e6f1742cb6f6475cfbf305e",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.547Z",
+      "verificationMethod": "https://report.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "zdYXvhBdtietGMnmBxKt4tj6qXCe1xEcSzL8aZ7tsLDLC2kvqn2cY76DRSgYNTdbBMucUpQT36YmByWTSKGrFDXi"
+    }
+  },
+  "on_report": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:00fd62ef-5e21-49a7-a4d9-556e04834129",
+    "receiver": "https://implement.example/party",
+    "receivedAt": "2027-01-01T07:33:54.559Z",
+    "digest": "sha256:671fd933577008d9c61a0523cd83a2f837d3cef59480ba1116083fc736a3ae43",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.559Z",
+      "verificationMethod": "https://implement.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "z4G8tSRvu6U49b8aHwYCPP9p9deCFTca2XFJZk28p5KKBENuuvytdsweLE5pb2h1pGWYsNBFnLHiqwDAfe8RMMTC5"
+    }
+  },
+  "verify": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:ed657d87-c927-4072-845d-6d56b0baa16a",
+    "receiver": "https://verify.example/party",
+    "receivedAt": "2027-01-01T07:33:54.567Z",
+    "digest": "sha256:6295d71ea6a323522cd0c6cf95cbc448c34662aeba3e59570a58783b7111a917",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.568Z",
+      "verificationMethod": "https://verify.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "z2xvjJKFuJdbyF93nLcjyAZU1WcJcAicc2YhhuKpv52mPSMS8mm24Hjjgfyj9PN6hYCdNbgm3hPYXgWBrM3XNPgMn"
+    }
+  },
+  "on_verify": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:b5e13c0d-1bd9-4bf8-9ee9-edc527e2df95",
+    "receiver": "https://implement.example/party",
+    "receivedAt": "2027-01-01T07:33:54.579Z",
+    "digest": "sha256:83218983d65682ba54b43293df74e08efa4f0e2b15b7a66d160de2220017f82e",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.579Z",
+      "verificationMethod": "https://implement.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "z3S89V5fhE7bymqrHsEwNa83rYj5pTH1nTAXg9tMHvUVkBNNrDJtfaV4h71NA4bxB56sa66QddvjWs6XAZFricPty"
+    }
+  },
+  "attest": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:3fc94ca4-6a3d-4cca-b641-bf281c364865",
+    "receiver": "https://attest.example/party",
+    "receivedAt": "2027-01-01T07:33:54.588Z",
+    "digest": "sha256:092a0aeca3df1e04409fce41341108685f3783096b01f5ea554dd34e10e0de43",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.588Z",
+      "verificationMethod": "https://attest.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "z4AGkL2QbWKYkHAKoDuicQFWqSwU9sygKPVMGMYQKhwWXHp8FDDANUNhzCGywF1ni3jXTyUBRf7GAE69E4ao5K5yY"
+    }
+  },
+  "on_attest": {
+    "ack": {
+      "status": "ACK"
+    },
+    "messageId": "urn:uuid:b55cb83e-d459-464c-845f-5188ad060adc",
+    "receiver": "https://implement.example/party",
+    "receivedAt": "2027-01-01T07:33:54.599Z",
+    "digest": "sha256:f1c089e4b31c27f097858be98b57358f1cc35a01511ff79a0aa6463802604d1a",
+    "proof": {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "ecdsa-jcs-2019",
+      "created": "2027-01-01T07:33:54.599Z",
+      "verificationMethod": "https://implement.example/keys/1",
+      "proofPurpose": "assertionMethod",
+      "domain": "network.example",
+      "proofValue": "z2pgf5owwxcqvqMfcmA8g8s2AA1gmpqcEH9fRGYmdMTbpRUQRb8ygr7qgJp4gKNCRFmou7ADqsm1mfUjifGW4anbC"
+    }
+  }
+}

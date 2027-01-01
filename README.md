@@ -2,17 +2,38 @@
 
 > A compact actor-and-action protocol for monitoring, reporting, verification and attestation.
 
-**Status:** Discussion Draft â€” revised initial specification coming soon  
+**Status:** [v0.1.0 implementer candidate](protocol/v0.1.0/README.md) · [original discussion draft](specification.md)
+
 **Maintainer:** Eartheon / Forum for Urban Informatics
 
 The Open dMRV Protocol coordinates the actors and actions involved in environmental MRV. It deliberately does **not** encode carbon-accounting methodologies, equations or programme-specific eligibility rules.
 
 The protocol defines the exchange. The selected standard defines the science.
 
+## Start here
+
+| Goal | Entry point |
+| --- | --- |
+| Integrate over HTTP without an SDK | [Wire rules](protocol/v0.1.0/README.md) · [OpenAPI 3.1](protocol/v0.1.0/openapi.json) · [JSON Schema 2020-12](protocol/v0.1.0/schema.json) · [Errors](protocol/v0.1.0/errors.json) |
+| Follow a signed transaction | [All five requests, callbacks, receipts, evidence and public keys](protocol/v0.1.0/examples/) |
+| Install a client | [TypeScript / Node](sdks/typescript/README.md) · [Python](sdks/python/README.md) |
+| Try the agricultural workflow | [Run the local application](example-app/README.md) · [ONCM pilot profile](oncm-pilot.md) |
+| Contribute or build release files | [Development and release checks](CONTRIBUTING.md) |
+
+From this repository root with Node 24, pnpm 11.1.2, Python 3.12 and [uv](https://docs.astral.sh/uv/):
+
+```sh
+pnpm install --frozen-lockfile
+pnpm interop
+pnpm package
+```
+
+`pnpm interop` runs a short `core` registration over loopback HTTP with a Node implementer and a Python registrar. It generates fresh keys and verifies both receipts and the signed callback. `pnpm package` builds and tests local distributions under `dist/0.1.0/`: an npm tarball, a Python wheel, a standalone protocol ZIP and SHA-256 checksums. No publication credentials are required. The full [local pilot](example-app/README.md) uses the separate `oncm-pilot` profile and its own install step.
+
 ## The five-action protocol
 
 ```text
-register â†’ monitor â†’ report â†’ verify â†’ attest
+register → monitor → report → verify → attest
 ```
 
 | Action | Purpose | Primary role |
@@ -27,7 +48,7 @@ register â†’ monitor â†’ report â†’ verify â†’ attest
 
 ### Monitored Subject
 
-The thing, place, activity or system being measuredâ€”for example a land parcel, administrative unit, facility, ecosystem, supply chain or programme. It is a protocol entity, not an actor.
+The thing, place, activity or system being measured, such as a land parcel, administrative unit, facility, ecosystem, supply chain or programme.
 
 ### Subject Controller
 
@@ -139,28 +160,13 @@ Every action should carry, at minimum:
 - methodology identifier and version, where applicable; and
 - digital signature or equivalent integrity proof.
 
-## Coming soon
-
-The revised discussion draft and initial specification will add:
-
-- normative actor and role definitions;
-- schemas for the five actions and their revision semantics;
-- minimum evidence-manifest requirements;
-- verification and attestation result structures;
-- conformance rules and test examples; and
-- agriculture and government land-use reference implementations.
-
-Until the first specification is published, this repository should not be treated as making a normative conformance claim.
-
 ## Reference application
 
-The [Open dMRV example application](example-app/README.md) guides a Carbon Markets project through land authorisation, registration, monitoring, reporting, verification and attestation. Eight role interfaces share one Next.js application at `http://localhost:3000`, with Postgres persistence, durable signed callbacks, Mapbox Standard parcel maps, inline tamper exercises and a separate project/revision archive. Digital Twins is intentionally disabled for now.
+The [local walkthrough](example-app/README.md) follows a developer, farmers, service providers, a registry, a verifier and an attesting authority. Each participant runs an HTTP service with a separate signing key and SQLite database. Use the shared interface to send requests and explicitly dispatch each signed callback.
 
-Use Node.js 24 or newer and pnpm. Configure `example-app/.env.local` with `DATABASE_URL` and a public Mapbox token, then run `pnpm install` and `pnpm dev` from `example-app/`. See the app README for database setup, the current routes, failure correction and the distinction between file-content hashes and signed asset references.
+With Node.js 24 and pnpm, run `pnpm install` and `pnpm dev` from `example-app/`. Open <http://localhost:3000>. The parcel map works offline; Mapbox is optional.
 
-The sample is educational and does not claim Gold Standard certification or normative protocol conformance. See its README for setup, methodology limits and test instructions.
-
-Monitoring supports manual field study, synthetic satellite image capture, or both. AgrO/ENVO/RESEO fields begin in the observation request and are preserved through signed evidence and assurance. Satellite-only claims describe image observations; the soil-carbon calculation requires manual samples.
+The [proposed ONCM pilot profile](oncm-pilot.md) describes multi-claim period reports, evidence checks, revisions and qualification policy. The sandbox uses fictional programmes and synthetic observations. No programme approval or normative conformance is claimed.
 
 ## Links
 
@@ -171,4 +177,4 @@ Monitoring supports manual field study, synthetic satellite image capture, or bo
 
 ## Licence
 
-The licence for the specification and reference implementation will be declared with the initial public release.
+See the [MIT licence](LICENSE).

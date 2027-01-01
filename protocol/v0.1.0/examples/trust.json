@@ -1,0 +1,32 @@
+{
+  "implement": {
+    "domain": "network.example",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEPEvf3w+0P1WhPktl7L5Dg3iYjEpZ\nBw0cQ6lFG914zJTONrgn3OY0naUZd2qlOvVtC504iiniE+Z1C3g0IykdxQ==\n-----END PUBLIC KEY-----\n",
+    "verificationMethod": "https://implement.example/keys/1"
+  },
+  "register": {
+    "domain": "network.example",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEt9LQKO81c1ikZZ2pKFg7TTl3uG4D\nzEb+x8a+9abdc23nptpw8Kvk9U+jc38P/i3qnDhc5afdgfsNb6xP/4MDFQ==\n-----END PUBLIC KEY-----\n",
+    "verificationMethod": "https://register.example/keys/1"
+  },
+  "monitor": {
+    "domain": "network.example",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE6ica9nmQUhGv1gHgojTZLrwl9FRt\n8QyheEXUwlKp9WA7q2uQl3JVnK7Y3PJ+K1K1x4jKIndvN9xyuvwZa1igoQ==\n-----END PUBLIC KEY-----\n",
+    "verificationMethod": "https://monitor.example/keys/1"
+  },
+  "report": {
+    "domain": "network.example",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESGZmMIycqcSrQxeTOQZDUfon6q3S\nmCq60lUul5Bhi53BoCap+xyxOiGBBOnx/8+OjrzCxo7xQKa1hqAzJ9lY8Q==\n-----END PUBLIC KEY-----\n",
+    "verificationMethod": "https://report.example/keys/1"
+  },
+  "verify": {
+    "domain": "network.example",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEhGBSllu+0pKfKV9u7zgBJsaPRPEU\n+ejYhtKs3n0W0kuargja3qFcqdVandCpUbKpY+ABn8Pzyx2ox+W1LzhupA==\n-----END PUBLIC KEY-----\n",
+    "verificationMethod": "https://verify.example/keys/1"
+  },
+  "attest": {
+    "domain": "network.example",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXiOAVcumZqwrokm2VqklK/LdAUBu\nN+XkN8ZuKU0OdUxZdZPTVpn5sS8UX2qMHpC1QsMmIuZMQeFih1SGvjMriw==\n-----END PUBLIC KEY-----\n",
+    "verificationMethod": "https://attest.example/keys/1"
+  }
+}
