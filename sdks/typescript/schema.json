@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:open-dmrv:schema:0.1.0",
+  "$id": "urn:open-dmrv:schema:0.1.0:oncm-registration",
   "title": "Open dMRV 0.1.0 signed action or callback",
   "$ref": "#/$defs/Envelope",
   "$defs": {
@@ -3043,6 +3043,9 @@
         },
         {
           "$ref": "#/$defs/Pilot_register"
+        },
+        {
+          "$ref": "#/$defs/Registry_register"
         }
       ]
     },
@@ -3459,6 +3462,9 @@
         },
         {
           "$ref": "#/$defs/Pilot_on_register"
+        },
+        {
+          "$ref": "#/$defs/Registry_on_register"
         }
       ]
     },
@@ -6735,6 +6741,1052 @@
           "$ref": "#/$defs/on_attest"
         }
       ]
+    },
+    "RegistryPolicy": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "issuer",
+        "version",
+        "revision",
+        "issuedAt",
+        "rules",
+        "reason",
+        "previous",
+        "proof"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uri"
+        },
+        "type": {
+          "const": "RegistryPolicy"
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rules": {
+          "type": "object",
+          "required": [
+            "minimumMonths",
+            "minimumHa",
+            "allowRetrospective",
+            "allowMultiple",
+            "jurisdiction",
+            "profiles",
+            "verifiers"
+          ],
+          "properties": {
+            "minimumMonths": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 36
+            },
+            "minimumHa": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
+            "allowRetrospective": {
+              "type": "boolean"
+            },
+            "allowMultiple": {
+              "type": "boolean"
+            },
+            "jurisdiction": {
+              "type": "string",
+              "minLength": 1
+            },
+            "profiles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "verifiers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proof": {
+          "$ref": "#/$defs/RecordProof"
+        }
+      }
+    },
+    "RegistryAssessment": {
+      "type": "object",
+      "required": [
+        "checkedOn",
+        "policy",
+        "recommendation",
+        "findings",
+        "cells",
+        "matches"
+      ],
+      "properties": {
+        "checkedOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "policy": {
+          "$ref": "#/$defs/RegistryPolicy"
+        },
+        "recommendation": {
+          "enum": [
+            "accepted",
+            "changes_requested"
+          ]
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "affected"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              },
+              "affected": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "site",
+                    "profile"
+                  ],
+                  "properties": {
+                    "site": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "profile": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 0
+              }
+            }
+          },
+          "minItems": 0
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "site",
+              "profile",
+              "eligible"
+            ],
+            "properties": {
+              "site": {
+                "type": "string",
+                "minLength": 1
+              },
+              "profile": {
+                "type": "string",
+                "minLength": 1
+              },
+              "eligible": {
+                "type": "boolean"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "periodId",
+              "name",
+              "registry",
+              "profiles",
+              "parcels",
+              "start",
+              "end",
+              "intersections"
+            ],
+            "properties": {
+              "periodId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "registry": {
+                "type": "string",
+                "minLength": 1
+              },
+              "profiles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "parcels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              },
+              "start": {
+                "type": "string",
+                "format": "date"
+              },
+              "end": {
+                "type": "string",
+                "format": "date"
+              },
+              "intersections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "parcel",
+                    "other",
+                    "hectares"
+                  ],
+                  "properties": {
+                    "parcel": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "other": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "hectares": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "minItems": 0
+        }
+      }
+    },
+    "RegistryDecision": {
+      "allOf": [
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "periodId",
+            "planDigest",
+            "version",
+            "participants",
+            "authorisations",
+            "decision",
+            "policyVersion",
+            "reason",
+            "reasonCode",
+            "assessment",
+            "approvedScope",
+            "resubmissionAllowed",
+            "reviewRoute"
+          ],
+          "properties": {
+            "action": {
+              "const": "register"
+            },
+            "periodId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S+$",
+              "format": "uri"
+            },
+            "planDigest": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "participants": {
+              "type": "object",
+              "required": [
+                "register",
+                "monitor",
+                "report",
+                "verify",
+                "attest"
+              ],
+              "properties": {
+                "register": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "monitor": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "report": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "verify": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "attest": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "authorisations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Reference"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "policyVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 1000
+            },
+            "reasonCode": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+            },
+            "assessment": {
+              "$ref": "#/$defs/RegistryAssessment"
+            },
+            "approvedScope": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "site",
+                  "profile"
+                ],
+                "properties": {
+                  "site": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "profile": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "uniqueItems": true
+            },
+            "resubmissionAllowed": {
+              "type": "boolean"
+            },
+            "reviewRoute": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "oneOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/RegistrationResult"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "const": "accepted"
+                    },
+                    "status": {
+                      "const": "accepted"
+                    },
+                    "approvedScope": {
+                      "type": "array",
+                      "minItems": 1
+                    },
+                    "resubmissionAllowed": {
+                      "const": false
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/RegistrationResult"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "const": "partially_accepted"
+                    },
+                    "status": {
+                      "const": "accepted_with_conditions"
+                    },
+                    "approvedScope": {
+                      "type": "array",
+                      "minItems": 1
+                    },
+                    "resubmissionAllowed": {
+                      "const": true
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/RegistrationResult"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "const": "changes_requested"
+                    },
+                    "status": {
+                      "const": "rejected"
+                    },
+                    "approvedScope": {
+                      "type": "array",
+                      "maxItems": 0
+                    },
+                    "resubmissionAllowed": {
+                      "const": true
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/RegistrationResult"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "const": "rejected"
+                    },
+                    "status": {
+                      "const": "rejected"
+                    },
+                    "approvedScope": {
+                      "type": "array",
+                      "maxItems": 0
+                    },
+                    "resubmissionAllowed": {
+                      "const": false
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "type",
+                    "issuer",
+                    "issuedAt",
+                    "activityId",
+                    "proof",
+                    "objectId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$",
+                      "format": "uri"
+                    },
+                    "type": {
+                      "const": "RegistrationReview"
+                    },
+                    "issuer": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$"
+                    },
+                    "issuedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "Z$"
+                    },
+                    "activityId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$",
+                      "format": "uri"
+                    },
+                    "proof": {
+                      "$ref": "#/$defs/RecordProof"
+                    },
+                    "objectId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$",
+                      "format": "uri"
+                    },
+                    "status": false,
+                    "revisionOf": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$",
+                      "format": "uri"
+                    },
+                    "supersedes": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "revisionReason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": true,
+                  "dependentRequired": {
+                    "revisionOf": [
+                      "supersedes",
+                      "revisionReason"
+                    ],
+                    "supersedes": [
+                      "revisionOf"
+                    ],
+                    "revisionReason": [
+                      "revisionOf"
+                    ]
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "const": "under_review"
+                    },
+                    "approvedScope": {
+                      "type": "array",
+                      "maxItems": 0
+                    },
+                    "resubmissionAllowed": {
+                      "const": false
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "Registry_register": {
+      "type": "object",
+      "required": [
+        "context",
+        "message",
+        "proof"
+      ],
+      "properties": {
+        "context": {
+          "type": "object",
+          "required": [
+            "protocol",
+            "version",
+            "profile",
+            "domain",
+            "action",
+            "messageId",
+            "transactionId",
+            "timestamp",
+            "activityId",
+            "subjects",
+            "sender",
+            "receiver",
+            "callbackUri"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "org.open-dmrv"
+            },
+            "version": {
+              "const": "0.1.0"
+            },
+            "profile": {
+              "const": "oncm-registration"
+            },
+            "domain": {
+              "const": "carbon:pilot"
+            },
+            "action": {
+              "const": "register"
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "transactionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "timestamp": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "activityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S+$",
+              "format": "uri"
+            },
+            "subjects": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "sender": {
+              "type": "object",
+              "required": [
+                "partyId",
+                "agentId",
+                "role"
+              ],
+              "properties": {
+                "partyId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "agentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "receiver": {
+              "type": "object",
+              "required": [
+                "partyId",
+                "agentId",
+                "role"
+              ],
+              "properties": {
+                "partyId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "agentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "callbackUri": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^https://[^/?#@\\s]+(?:/[^?#\\s]*)?$",
+                  "format": "uri"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^http://127\\.0\\.0\\.1:[0-9]{1,5}(?:/[^?#\\s]*)?$",
+                  "format": "uri"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "object",
+          "required": [
+            "registrations",
+            "period"
+          ],
+          "properties": {
+            "registrations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "object"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "object": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^\\S+$",
+                        "format": "uri"
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "period": {
+              "$ref": "#/$defs/PilotPeriod"
+            }
+          },
+          "additionalProperties": false
+        },
+        "proof": {
+          "$ref": "#/$defs/EnvelopeProof"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Registry_on_register": {
+      "type": "object",
+      "required": [
+        "context",
+        "message",
+        "proof"
+      ],
+      "properties": {
+        "context": {
+          "type": "object",
+          "required": [
+            "protocol",
+            "version",
+            "profile",
+            "domain",
+            "action",
+            "messageId",
+            "transactionId",
+            "timestamp",
+            "activityId",
+            "subjects",
+            "sender",
+            "receiver",
+            "correlationId"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "org.open-dmrv"
+            },
+            "version": {
+              "const": "0.1.0"
+            },
+            "profile": {
+              "const": "oncm-registration"
+            },
+            "domain": {
+              "const": "carbon:pilot"
+            },
+            "action": {
+              "const": "on_register"
+            },
+            "messageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "transactionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "timestamp": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "activityId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S+$",
+              "format": "uri"
+            },
+            "subjects": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "sender": {
+              "type": "object",
+              "required": [
+                "partyId",
+                "agentId",
+                "role"
+              ],
+              "properties": {
+                "partyId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "agentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "receiver": {
+              "type": "object",
+              "required": [
+                "partyId",
+                "agentId",
+                "role"
+              ],
+              "properties": {
+                "partyId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "agentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "correlationId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "message": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "status",
+                "completedAt",
+                "registrationResults"
+              ],
+              "properties": {
+                "status": {
+                  "const": "completed"
+                },
+                "completedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "Z$"
+                },
+                "registrationResults": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RegistryDecision"
+                  },
+                  "minItems": 1,
+                  "maxItems": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "status",
+                "completedAt",
+                "error"
+              ],
+              "properties": {
+                "status": {
+                  "const": "failed"
+                },
+                "completedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "Z$"
+                },
+                "error": {
+                  "$ref": "#/$defs/Error"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "proof": {
+          "$ref": "#/$defs/EnvelopeProof"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

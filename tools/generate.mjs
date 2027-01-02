@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { compile } from 'json-schema-to-typescript';
 import { version, schema, actions, media, errors, resources } from '../protocol/v0.1.0/contract.mjs';
+import { withRegistration } from '../protocol/profiles/oncm-registration/contract.mjs';
 
 const directory = `protocol/v${version}`;
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
@@ -97,8 +98,17 @@ function emit(file, value) {
 emit(`${directory}/schema.json`, schema);
 emit(`${directory}/openapi.json`, api);
 emit(`${directory}/errors.json`, errors);
+const extended = withRegistration(schema);
+const profileDir = 'protocol/profiles/oncm-registration';
+emit(`${profileDir}/schema.json`, extended);
+const extendedComponents = JSON.parse(JSON.stringify(extended.$defs).replaceAll('#/$defs/', '#/components/schemas/'));
+emit(`${profileDir}/openapi.json`, {
+  ...api,
+  info: { ...api.info, title: 'Open dMRV with optional ONCM registration decisions' },
+  components: { ...api.components, schemas: { ...components, ...extendedComponents } },
+});
 // The type generator uses draft-07's spelling for local definition pointers.
-const definitions = JSON.parse(JSON.stringify(schema.$defs).replaceAll('#/$defs/', '#/definitions/'));
+const definitions = JSON.parse(JSON.stringify(extended.$defs).replaceAll('#/$defs/', '#/definitions/'));
 const model = {
   type: 'object',
   additionalProperties: false,
@@ -109,7 +119,7 @@ const model = {
 emit('sdks/typescript/wire.d.ts', await compile(model, 'Wire', { ignoreMinAndMaxItems: true }));
 for (const sdk of ['sdks/typescript', 'sdks/python/open_dmrv']) {
   if (!process.argv.includes('--check')) mkdirSync(sdk, { recursive: true });
-  emit(`${sdk}/schema.json`, schema);
+  emit(`${sdk}/schema.json`, extended);
 }
 for (const sdk of ['sdks/typescript', 'sdks/python']) {
   emit(`${sdk}/LICENSE`, readFileSync('LICENSE', 'utf8').replaceAll('\r\n', '\n'));

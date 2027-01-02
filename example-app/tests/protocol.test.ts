@@ -111,7 +111,7 @@ test('Dates include partial months; empty browser inputs do not throw', () => {
 test('Missing, duplicated or altered scenes block completion for any parcel', () => {
     const p = { ...plan, sites: fields },
         s = replay(p);
-    assert.equal(s.length, 18);
+    assert.equal(s.length, fields.length * 6);
     for (const broken of [s.slice(1), [...s, s[0]], [{ ...s[0], ndvi: 0 }, ...s.slice(1)]]) {
         assert.equal(assess(p, template(p, true), broken).qc.findings[0].code, 'SATELLITE_COVERAGE');
     }

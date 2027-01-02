@@ -14,7 +14,25 @@ export async function POST(request: Request) {
         return Response.json({ error: 'Local sandbox only.' }, { status: 403 });
     try {
         const { actor, op, ...body } = await request.json();
-        if (!parties.some((p) => p.id === actor) || !['list', 'search', 'create', 'workspace', 'request', 'respond', 'inspect', 'public'].includes(op))
+        if (
+            !parties.some((p) => p.id === actor) ||
+            ![
+                'list',
+                'search',
+                'create',
+                'workspace',
+                'request',
+                'respond',
+                'inspect',
+                'public',
+                'draft',
+                'withdraw',
+                'status',
+                'policies',
+                'policy',
+                'screen',
+            ].includes(op)
+        )
             return Response.json({ error: 'Unknown operation' }, { status: 400 });
         const response = await fetch(`http://127.0.0.1:${port(actor, Number(process.env.PILOT_PORT || 3420))}/ui/${op}`, {
             method: 'POST',

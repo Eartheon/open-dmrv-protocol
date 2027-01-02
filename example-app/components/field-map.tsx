@@ -97,7 +97,7 @@ export function FieldMap({
                         });
                         instance.fitBounds(
                             [
-                                [79.0788, 10.7693],
+                                [79.077, 10.7693],
                                 [79.091, 10.779],
                             ],
                             { padding: 35, duration: 0 }
@@ -122,7 +122,7 @@ export function FieldMap({
         source?.setData(collection());
     }, [selected, selection]);
     const points = (parcel: typeof field) =>
-        parcel.geometry.coordinates[0].map(([lon, lat]) => `${40 + ((lon - 79.0788) / 0.0122) * 520},${300 - ((lat - 10.7693) / 0.0097) * 260}`).join(' ');
+        parcel.geometry.coordinates[0].map(([lon, lat]) => `${40 + ((lon - 79.077) / 0.014) * 520},${300 - ((lat - 10.7693) / 0.0097) * 260}`).join(' ');
     return (
         <section className={'field-map ' + (compact ? 'compact' : '')} aria-label='Mapbox land parcel map'>
             <div ref={container} className='map-container' />
@@ -160,19 +160,19 @@ export function FieldMap({
                                     strokeWidth='2'
                                 />
                                 <text
-                                    x={p.id === 'field-043' ? 440 : 180}
-                                    y={p.id === 'field-044' ? 100 : 216}
+                                    x={p.id === 'field-043' ? 440 : p.id === 'survey-142' ? 140 : 240}
+                                    y={p.id === 'field-044' ? 100 : p.id === 'survey-142' ? 235 : 200}
                                     textAnchor='middle'
                                     fontSize='17'
                                     fontWeight='600'
                                     fill={selectedRef.current.includes(p.id) ? '#143e31' : '#ebf8df'}
                                 >
-                                    {p.name}
+                                    {p.name.split(' · ')[0]}
                                 </text>
                             </g>
                         ))}
                         <text x='20' y='325' fill='#d7e0d4' fontSize='10'>
-                            79.0788° E
+                            79.0770° E
                         </text>
                         <text x='502' y='325' fill='#d7e0d4' fontSize='10'>
                             79.0910° E

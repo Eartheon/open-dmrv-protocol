@@ -4,6 +4,8 @@
 
 **Status:** [v0.1.0 implementer candidate](protocol/v0.1.0/README.md) · [original discussion draft](specification.md)
 
+**In development:** [v0.2 reference application](example-app/README.md#v02-pilot-exercises) — [signed registration decisions](protocol/profiles/oncm-registration/README.md), independent registry policies, cross-registry overlap checks, seeded synthetic scenarios, separately signed field, laboratory and satellite evidence, corrective actions and signed status. The five actions and SDK wire version remain 0.1.0.
+
 **Maintainer:** Eartheon / Forum for Urban Informatics
 
 The Open dMRV Protocol coordinates the actors and actions involved in environmental MRV. It deliberately does **not** encode carbon-accounting methodologies, equations or programme-specific eligibility rules.
@@ -28,7 +30,7 @@ pnpm interop
 pnpm package
 ```
 
-`pnpm interop` runs a short `core` registration over loopback HTTP with a Node implementer and a Python registrar. It generates fresh keys and verifies both receipts and the signed callback. `pnpm package` builds and tests local distributions under `dist/0.1.0/`: an npm tarball, a Python wheel, a standalone protocol ZIP and SHA-256 checksums. No publication credentials are required. The full [local pilot](example-app/README.md) uses the separate `oncm-pilot` profile and its own install step.
+`pnpm interop` runs a short `core` registration over loopback HTTP with a Node implementer and a Python registrar. It generates fresh keys and verifies both receipts and the signed callback. `pnpm package` builds and tests local distributions under `dist/0.1.0/`: an npm tarball, a Python wheel, a standalone protocol ZIP and SHA-256 checksums. No publication credentials are required. The [local pilot](example-app/README.md) uses `oncm-registration` for registration, `oncm-pilot` for the other actions and its own install step.
 
 ## The five-action protocol
 

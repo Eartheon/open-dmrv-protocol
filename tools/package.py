@@ -42,6 +42,9 @@ with tempfile.TemporaryDirectory() as temp:
         archive.write(ROOT / "LICENSE", "LICENSE")
         for file in ["README.md", "openapi.json", "schema.json", "errors.json"]:
             archive.write(CONTRACT / file, file)
+        profile = "profiles/oncm-registration"
+        for file in ["README.md", "openapi.json", "schema.json"]:
+            archive.write(ROOT / "protocol" / profile / file, f"{profile}/{file}")
         for file in sorted((CONTRACT / "examples").iterdir()):
             if file.suffix in {".json", ".csv"}:
                 archive.write(file, f"examples/{file.name}")

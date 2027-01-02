@@ -23,8 +23,14 @@ export const parcels = [
         [79.0834, 10.7783],
         [79.0797, 10.7778],
     ]),
+    parcel('survey-142', 'Kaveri West · overlap trial', 'Alternate survey of part of Kaveri North', [
+        [79.078, 10.77],
+        [79.082, 10.7704],
+        [79.0817, 10.774],
+        [79.0777, 10.7735],
+    ]),
 ];
-export function areaHa(geometry: Doc): number {
+export function areaHa(geometry: Doc, round = true): number {
     const ring = geometry.coordinates[0] as number[][];
     let sum = 0;
     for (let i = 0; i < ring.length - 1; i++) {
@@ -32,5 +38,6 @@ export function areaHa(geometry: Doc): number {
             [lon2, lat2] = ring[i + 1];
         sum += (((lon2 - lon1) * Math.PI) / 180) * (2 + Math.sin((lat1 * Math.PI) / 180) + Math.sin((lat2 * Math.PI) / 180));
     }
-    return Math.round(((Math.abs(sum) * 6371008.8 ** 2) / 2 / 10000) * 100) / 100;
+    const hectares = (Math.abs(sum) * 6371008.8 ** 2) / 2 / 10000;
+    return round ? Math.round(hectares * 100) / 100 : hectares;
 }

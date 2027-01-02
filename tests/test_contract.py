@@ -31,6 +31,24 @@ class Contract(unittest.TestCase):
         )
         validate_openapi(json.loads((ROOT / "openapi.json").read_bytes()))
 
+    def test_registration_profile(self):
+        profile = ROOT.parent / "profiles" / "oncm-registration"
+        Draft202012Validator.check_schema(json.loads((profile / "schema.json").read_bytes()))
+        validate_openapi(json.loads((profile / "openapi.json").read_bytes()))
+        callback = load("on_register")
+        callback["context"].update(profile="oncm-registration", domain="carbon:pilot")
+        with self.assertRaises(dmrv.ProtocolError) as exc:
+            dmrv.validate_envelope(callback)
+        self.assertEqual(exc.exception.code, "SCHEMA_INVALID")
+        failure = load("on_register")
+        failure["context"] = callback["context"]
+        failure["message"] = {
+            "status": "failed",
+            "completedAt": callback["message"]["completedAt"],
+            "error": {"code": "ACCESS_DENIED", "message": "Access denied"},
+        }
+        dmrv.validate_envelope(failure)
+
     def test_signed_transcript(self):
         receipts = load("receipts")
         self.assertEqual(len(dmrv.ACTIONS), 10)

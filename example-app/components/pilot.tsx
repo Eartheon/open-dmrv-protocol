@@ -7,6 +7,8 @@ import { Landing, ProjectList, Forum, projectsUrl } from './pilot-home';
 import { Task } from './pilot-task';
 import { Incoming, Report, Tree, ist, short, ProofLink } from './pilot-report';
 import { verifyBundle } from '@/pilot/public-check';
+import { PolicyEditor, revisionForm } from './pilot-registration';
+import { resultNames } from '@/pilot/registration';
 
 async function api(actor: string, op: string, body: Doc = {}) {
     const response = await fetch('/api/pilot', {
@@ -41,6 +43,24 @@ function PublicProof({ issuer, hash }: { issuer: string; hash: string }) {
                     {data ? (
                         <>
                             <h2>{who(issuer).name}</h2>
+                            {data.attestation.evidenceOrigin && (
+                                <p className='warning'>
+                                    Synthetic evidence · {data.attestation.evidenceOrigin.scenario} · seed {data.attestation.evidenceOrigin.seed}. No credits
+                                    issued.
+                                </p>
+                            )}
+                            {data.attestation.closure?.clock === 'simulation' && (
+                                <p className='warning'>Simulated period · replayed through {data.attestation.closure.asOf}</p>
+                            )}
+                            {data.status && data.checks['Status signature'] ? (
+                                <p className={data.status.status === 'active' ? 'receipt' : 'warning'}>
+                                    Current status: <b>{data.status.status}</b> · {ist(data.status.effectiveFrom)} IST
+                                    <br />
+                                    {data.status.reason}
+                                </p>
+                            ) : (
+                                <p className='warning'>Current status unavailable or unverifiable. Integrity checks alone cannot establish validity.</p>
+                            )}
                             {Object.entries(data.checks).map(([k, v]) => (
                                 <p key={k} className={v ? 'receipt' : 'warning'}>
                                     {v ? '✓ Pass' : '✕ Failed'} · {k}
@@ -60,7 +80,52 @@ function PublicProof({ issuer, hash }: { issuer: string; hash: string }) {
         </div>
     );
 }
-const title = (action: string) => labels[action] ?? (action === 'complete' ? 'Attested' : 'Rejected');
+const title = (action: string) =>
+    labels[action] ??
+    (action?.startsWith('registration_') ? resultNames[action.slice('registration_'.length)] : undefined) ??
+    (action === 'superseded' ? 'Earlier revision' : undefined) ??
+    ({ complete: 'Attested', withdrawn: 'Participation withdrawn', declined: 'Participation declined' } as Record<string, string>)[action] ??
+    'Rejected';
+function AuthorityControls({ status, send, busy }: { status: Doc; send: (op: string, body: Doc) => Promise<any>; busy: boolean }) {
+    const [reason, setReason] = useState('');
+    const [choice, setChoice] = useState('');
+    return (
+        <div className='receipt'>
+            <h3>
+                {status.objectType === 'RegistrationResult' ? 'Registration' : 'Attestation'} · {status.status}
+            </h3>
+            <p>
+                {status.reason} · {ist(status.effectiveFrom)} IST
+            </p>
+            {['active', 'suspended'].includes(status.status) && (
+                <details>
+                    <summary>Change public status</summary>
+                    <p>The signed record stays intact. Revocation and expiry are permanent.</p>
+                    <label>
+                        New status
+                        <select value={choice} onChange={(e) => setChoice(e.target.value)}>
+                            <option value=''>Select a status</option>
+                            {status.status === 'active' ? <option value='suspended'>Suspend</option> : <option value='active'>Reinstate</option>}
+                            <option value='revoked'>Revoke permanently</option>
+                            <option value='expired'>Mark expired</option>
+                        </select>
+                    </label>
+                    <label>
+                        Public reason
+                        <textarea maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+                    </label>
+                    <button
+                        className='minor'
+                        disabled={busy || !choice || reason.trim().length < 3}
+                        onClick={() => send('status', { objectId: status.objectId, status: choice, reason })}
+                    >
+                        Sign & publish status
+                    </button>
+                </details>
+            )}
+        </div>
+    );
+}
 function Log({ events }: { events: Doc[] }) {
     return (
         <>
@@ -73,7 +138,22 @@ function Log({ events }: { events: Doc[] }) {
             {events.map((e, i) => (
                 <details key={i}>
                     <summary>
-                        {e.packet ? `${e.direction} · /${e.packet.context.action} · ${e.status} ACK` : 'Evidence grant'} <small>{ist(e.at)} IST</small>
+                        {e.packet
+                            ? `${e.direction} · /${e.packet.context.action} · ${e.status} ACK`
+                            : e.source
+                              ? `Signed ${e.source.type}`
+                              : e.overlap
+                                ? `Overlap check · ${who(e.overlap.registry).name} · Conflicts: ${e.overlap.matches.length}`
+                                : e.notice
+                                  ? 'Consent withdrawal'
+                                  : e.status
+                                    ? e.status.objectType === 'RegistrationResult'
+                                        ? 'Registration status'
+                                        : 'Attestation status'
+                                    : e.replacedRequest
+                                      ? 'Earlier registration request'
+                                      : 'Evidence grant'}{' '}
+                        <small>{ist(e.at)} IST</small>
                     </summary>
                     {e.packet && (
                         <p>
@@ -87,6 +167,8 @@ function Log({ events }: { events: Doc[] }) {
     );
 }
 export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create' }) {
+    const [edit, setEdit] = useState<Doc | null>(null);
+    const [policies, setPolicies] = useState<Doc | null>(null);
     const [catalog, setCatalog] = useState<Doc[]>([]),
         [items, setItems] = useState<Doc[]>([]);
     const [screen, setScreen] = useState<string>(initial === 'home' ? 'home' : 'loading'),
@@ -100,6 +182,7 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
         [proof, setProof] = useState<Doc | null>(null);
     async function load(pid: string, as: string, view = 'Activity') {
         if (!pid) {
+            if (who(as).roles.includes('register')) setPolicies(await api(as, 'policies'));
             setItems(await api(as, 'list'));
             setActor(as);
             setId('');
@@ -148,6 +231,13 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
         }
         void perform(async () => {
             if (initial === 'create') {
+                const revise = params.get('revise');
+                if (revise) {
+                    const previous = await api(developer, 'workspace', { id: revise });
+                    if (previous.pending || previous.replacement || latest(previous.run, 'register')?.status === 'accepted')
+                        throw Error('This application cannot be revised.');
+                    setEdit(revisionForm(previous.run));
+                }
                 setCatalog(await api(developer, 'search'));
                 setScreen('create');
             } else await load(params.get('period') || '', as);
@@ -162,7 +252,15 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
     const send = (op: string, body: Doc) =>
         perform(async () => {
             const result = await api(actor, op, { ...body, id });
-            if (op === 'inspect') return result;
+            if (op === 'inspect' || op === 'draft' || op === 'screen') return result;
+            if (op === 'policy') {
+                setPolicies(await api(actor, 'policies'));
+                return result;
+            }
+            if (op === 'status') {
+                await load(id, actor);
+                return result;
+            }
             const key = op === 'create' ? result.id : id;
             if (op === 'create') {
                 location.assign(projectsUrl(developer, key));
@@ -239,7 +337,8 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                 )}
                 {screen === 'loading' && <p>Opening local workspaces…</p>}
                 {screen === 'home' && <Landing actor={actor} />}
-                {screen === 'create' && <Setup catalog={catalog} busy={busy} create={(body) => send('create', body)} />}
+                {screen === 'create' && <Setup catalog={catalog} busy={busy} send={send} edit={edit} />}
+                {screen === 'list' && policies && <PolicyEditor key={policies.current.version} data={policies} send={send} busy={busy} />}
                 {screen === 'list' && <ProjectList actor={actor} items={items} title={title} />}
                 {active && (
                     <>
@@ -251,18 +350,42 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                                 <h1>{guide.name}</h1>
                                 <p>
                                     {guide.start} — {guide.end} · {guide.profiles.join(' / ')} · {who(guide.registry).name}
+                                    {guide.clock === 'simulation' && <b> · Simulated replay</b>}
                                 </p>
                             </div>
                             <button className='minor' disabled={busy} onClick={() => open(id, actor, tab)}>
                                 Refresh ↻
                             </button>
                         </div>
+                        {guide.application?.previous && (
+                            <p>
+                                Revision {guide.application.revision} · {guide.application.appeal ? 'Reconsideration · ' : ''}
+                                {guide.application.reason}{' '}
+                                {actor === developer && <a href={projectsUrl(actor, guide.application.previous.id)}>View previous application</a>}
+                            </p>
+                        )}
+                        {actor === developer && run?.plan.clock && latest(run, 'register')?.status === 'accepted' && (
+                            <p className={desk.enrolmentStatus?.status === 'active' ? 'receipt' : 'warning'}>
+                                Registration · {desk.enrolmentStatus?.status ?? 'Status unavailable'} {desk.enrolmentStatus?.reason}
+                            </p>
+                        )}
+                        {!!desk.overlaps?.length && !desk.assessment && !desk.replacement && ['monitor', 'report', 'verify', 'attest'].includes(action) && (
+                            <div className='warning'>
+                                <b>Potential double counting · further work blocked</b>
+                                {desk.overlaps.map((conflict: Doc, i: number) => (
+                                    <p key={i}>
+                                        {conflict.name} · {who(conflict.registry).name} · {conflict.parcels.join(', ')} · {conflict.profiles.join(', ')} ·{' '}
+                                        {conflict.start} — {conflict.end}
+                                    </p>
+                                ))}
+                            </div>
+                        )}
                         <div className='track'>
                             {Object.entries(labels).map(([key, label], i) => (
                                 <div
                                     key={key}
                                     className={
-                                        action === key
+                                        action === key || (key === 'register' && action.startsWith('registration_'))
                                             ? 'current'
                                             : action === 'complete' || i < Object.keys(labels).indexOf(action === 'rejected' ? 'verify' : action)
                                               ? 'done'
@@ -313,9 +436,41 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                                     </>
                                 )}
                                 {actor !== developer && (
-                                    <button className='minor' onClick={() => open(id)}>
-                                        ← Project implementor
-                                    </button>
+                                    <>
+                                        {desk.authorityStatus && (
+                                            <AuthorityControls
+                                                key={desk.authorityStatus.proof.proofValue}
+                                                status={desk.authorityStatus}
+                                                send={send}
+                                                busy={busy}
+                                            />
+                                        )}
+                                        {desk.registryStatus && (
+                                            <AuthorityControls
+                                                key={desk.registryStatus.proof.proofValue}
+                                                status={desk.registryStatus}
+                                                send={send}
+                                                busy={busy}
+                                            />
+                                        )}
+                                        {replyDoc?.decision === 'granted' &&
+                                            !['complete', 'withdrawn', 'declined', 'rejected', 'superseded', 'registration_rejected'].includes(action) && (
+                                                <details>
+                                                    <summary>Withdraw my permission</summary>
+                                                    <p>
+                                                        This ends participation for the entire period. Existing signed records are retained. The decision cannot
+                                                        be undone.
+                                                    </p>
+                                                    <button className='minor' disabled={busy} onClick={() => send('withdraw', {})}>
+                                                        Sign & withdraw participation
+                                                    </button>
+                                                </details>
+                                            )}
+                                        {desk.withdrawal && <Incoming doc={desk.withdrawal} />}
+                                        <button className='minor' onClick={() => open(id)}>
+                                            ← Project implementor
+                                        </button>
+                                    </>
                                 )}
                             </section>
                             <section className='box reference'>
@@ -328,6 +483,19 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                                 </div>
                                 {tab === 'Activity' && (
                                     <>
+                                        {desk.journal
+                                            .filter((e: Doc) => e.source)
+                                            .map((e: Doc) => (
+                                                <div key={e.source.id} className='receipt'>
+                                                    <b>
+                                                        {e.source.type} · v{e.source.version} · synthetic
+                                                    </b>
+                                                    <p>
+                                                        {e.source.observations.length} records · {ist(e.source.issuedAt)} IST
+                                                    </p>
+                                                    <Tree label='Signed observations' value={e.source} />
+                                                </div>
+                                            ))}
                                         {desk.received && (
                                             <div className='receipt'>
                                                 <span className='kicker'>New request · {action === 'consent' ? 'Land permission' : '/' + action}</span>
@@ -335,7 +503,7 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                                                     {who(developer).name} → {who(actor).name}
                                                 </h3>
                                                 <p>
-                                                    {run?.plan.sites.length} parcels · {guide.profiles.join(' / ')} · {guide.start} — {guide.end}
+                                                    Parcels: {run?.plan.sites.length} · {guide.profiles.join(' / ')} · {guide.start} — {guide.end}
                                                 </p>
                                                 <button className='minor' onClick={() => setTab('Report')}>
                                                     {['verify', 'attest'].includes(action) ? 'Review incoming report' : 'Review plan and records'} →
@@ -343,6 +511,7 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                                             </div>
                                         )}
                                         {record && <Incoming doc={record} />}
+                                        {desk.reviewNotice && <Incoming doc={desk.reviewNotice} />}
                                         {!record && !desk.received && (
                                             <p>
                                                 {run
@@ -360,6 +529,7 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                                                         developer,
                                                         ...viewRun.plan.sites.map((s: Doc) => s.controller),
                                                         ...(Object.values(viewRun.plan.roles) as string[]),
+                                                        ...(latest(viewRun, 'monitor')?.sources ?? []).map((s: Doc) => s.issuer),
                                                     ]),
                                                 ].map((a) => (
                                                     <button key={a} className='projectrow' disabled={busy || actor === a} onClick={() => open(id, a)}>
@@ -369,6 +539,7 @@ export function Home({ initial = 'home' }: { initial?: 'home' | 'list' | 'create
                                                                 {[
                                                                     a === developer ? 'Implementor' : '',
                                                                     who(a).roles.includes('consent') ? 'Farmer' : '',
+                                                                    ['field', 'sky', 'lab'].includes(a) ? 'Evidence provider' : '',
                                                                     ...Object.keys(viewRun.plan.roles)
                                                                         .filter((k) => viewRun.plan.roles[k] === a)
                                                                         .map((k) => labels[k]),

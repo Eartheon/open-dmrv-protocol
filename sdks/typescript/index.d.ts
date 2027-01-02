@@ -25,7 +25,7 @@ export type Context = {
   subjects: string[];
   sender: Party;
   receiver: Party;
-  profile: 'core' | 'oncm-pilot';
+  profile: 'core' | 'oncm-pilot' | 'oncm-registration';
   messageId: string;
   timestamp: string;
   version: string;

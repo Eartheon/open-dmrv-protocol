@@ -40,7 +40,26 @@ export async function verifyBundle(bundle: Doc, hash: string, issuer: string) {
         for (let i = 0; i < level.length; i += 2) pairs.push(browserDigest([level[i], level[i + 1] ?? level[i]]));
         level = await Promise.all(pairs);
     }
+    let statusSignature = false;
+    if (bundle.status) {
+        const { proof: statusProof, ...status } = bundle.status;
+        const { proofValue: signature, ...options } = statusProof;
+        statusSignature =
+            status.objectId === doc.id &&
+            status.issuer === issuer &&
+            status.objectType === 'Attestation' &&
+            options.verificationMethod === `urn:pilot:${issuer}#1` &&
+            options.domain === 'sandbox.open-dmrv.local' &&
+            options.proofPurpose === 'assertionMethod' &&
+            (await crypto.subtle.verify(
+                { name: 'ECDSA', hash: 'SHA-256' },
+                key,
+                decode(signature),
+                new Uint8Array([...(await bytes(options)), ...(await bytes(status))])
+            ));
+    }
     return {
+        ...(bundle.status ? { 'Status signature': statusSignature } : {}),
         'Attestation fingerprint': (await browserDigest(attestation)) === hash,
         'Evidence count': leaves.length === doc.entriesFrozen && leaves.length > 0,
         'Merkle root': level[0] === doc.evidenceRoot,
