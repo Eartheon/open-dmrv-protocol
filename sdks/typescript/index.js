@@ -32,13 +32,15 @@ export function validateEnvelope(packet, expectedAction = packet?.context?.actio
   if (!actions.includes(expectedAction) || expectedAction !== c?.action)
     throw new ProtocolError('INVALID_CONTEXT', 'Wrong action');
   const prefix =
-    c.profile === 'core'
-      ? 'Core'
-      : c.profile === 'oncm-pilot'
-        ? 'Pilot'
-        : c.profile === 'oncm-registration' && ['register', 'on_register'].includes(expectedAction)
-          ? 'Registry'
-          : null;
+    c.profile === 'assurance-v1'
+      ? 'Assurance'
+      : c.profile === 'core'
+        ? 'Core'
+        : c.profile === 'oncm-pilot'
+          ? 'Pilot'
+          : c.profile === 'oncm-registration' && ['register', 'on_register'].includes(expectedAction)
+            ? 'Registry'
+            : null;
   if (!prefix) throw new ProtocolError('PROFILE_NOT_SUPPORTED', 'Unknown profile for action');
   validate(`${prefix}_${expectedAction}`, packet);
   if (packet.proof.challenge !== c.messageId || c.correlationId === c.messageId)

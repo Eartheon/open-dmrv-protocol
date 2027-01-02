@@ -110,7 +110,7 @@ def issue(admin, config, requests, serial):
     if ca.not_valid_after_utc <= datetime.now(UTC) + timedelta(days=2):
         raise ValueError("Renew the lab CA before issuing certificates")
     issuer = "lan-authority"
-    method = "urn:dmrv:lan:authority#1"
+    method = "urn:dmrv:lan:directory:authority#1"
     anchor = {
         "issuer": issuer,
         "domain": config["proofDomain"],
@@ -127,6 +127,12 @@ def issue(admin, config, requests, serial):
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,48}", party):
             raise ValueError("Invalid lab party ID")
         enrollment = json.loads((requests / f"{party}.json").read_bytes())
+        if "proposal" in enrollment:
+            proposal = enrollment["proposal"]
+            if proposal["baseUrl"] != member["baseUrl"] or set(
+                proposal["roles"]
+            ) != set(member["roles"]):
+                raise ValueError(f"Check requested roles and origin for {party}")
         csr = x509.load_pem_x509_csr(enrollment["csr"].encode())
         if (
             enrollment["partyId"] != party
@@ -185,7 +191,18 @@ def issue(admin, config, requests, serial):
     write(output / "directory.json", doc)
     write(output / "ca.pem", ca.public_bytes(ser.Encoding.PEM))
     write(output / "anchor.json", anchor)
-    for file in ("anchor.json", "ca.pem", "directory.json"):
+    write(
+        output / "workspace.json",
+        {
+            "directory": doc,
+            "anchor": anchor,
+            "ca": (output / "ca.pem").read_text(),
+            "certificates": {
+                k["partyId"]: (output / f"{k['partyId']}.pem").read_text() for k in keys
+            },
+        },
+    )
+    for file in ("anchor.json", "ca.pem", "directory.json", "workspace.json"):
         print(file, sha256((output / file).read_bytes()).hexdigest())
 
 

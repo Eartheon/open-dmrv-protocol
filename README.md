@@ -4,7 +4,9 @@
 
 **Status:** [v0.3.0 federation candidate](protocol/v0.3.0/README.md) · [v0.1.0 core wire contract](protocol/v0.1.0/README.md) · [original discussion draft](specification.md)
 
-**Try federation:** [Run a private HTTPS LAN lab](protocol/v0.3.0/LAN.md) · [Network OpenAPI 3.1](protocol/v0.3.0/openapi.json) · [Network JSON Schema](protocol/v0.3.0/schema.json). The v0.3 SDKs and independent participant examples use the `core` profile. The Next.js pilot retains its local sandbox profiles.
+**Try federation:** [Participant workspaces](protocol/v0.3.0/WORKSPACE.md) · [Registration LAN lab](protocol/v0.3.0/LAN.md) · [Network OpenAPI 3.1](protocol/v0.3.0/openapi.json) · [Network JSON Schema](protocol/v0.3.0/schema.json). The v0.3 SDKs support `core` and the optional [assurance-v1 history](protocol/profiles/assurance/README.md). The Next.js pilot retains its local sandbox profiles.
+
+Run `pnpm workspace:demo` from this directory to open a temporary nine-party lab. Use the private links printed at startup, starting with **implementer**. Each workspace runs under a single identity. Use **Refresh** after sending decisions in another workspace. The exercise uses synthetic temperature measurements and ends with qualified attestation.
 
 **In development:** [v0.2 reference application](example-app/README.md#v02-pilot-exercises) — [signed registration decisions](protocol/profiles/oncm-registration/README.md), independent registry policies, cross-registry overlap checks, seeded synthetic scenarios, separately signed field, laboratory and satellite evidence, corrective actions and signed status. The five actions and SDK wire version remain 0.1.0.
 
@@ -30,10 +32,13 @@ From this repository root with Node 24, pnpm 11.1.2, Python 3.12 and [uv](https:
 pnpm install --frozen-lockfile
 pnpm interop
 pnpm federation
+pnpm federation:full
 pnpm package
 ```
 
 `pnpm interop` runs a short `core` registration over loopback HTTP. `pnpm federation` uses mutual TLS, two implementors, two registries and a land coordinator with isolated data. `pnpm package` builds and tests local distributions under `dist/0.3.0/`: an npm tarball, a Python wheel, a standalone protocol ZIP and SHA-256 checksums. No publication credentials are required. The [local pilot](example-app/README.md) uses `oncm-registration` for registration, `oncm-pilot` for the other actions and its own install step.
+
+**Configurable callbacks (v0.3.12):** [Routing rules and signed directory example](protocol/v0.3.0/README.md#callback-routing) · [Runnable FastAPI and Express integration](examples/callbacks/README.md). All five typed actions accept an optional approved callback URL. The default remains `/on_{action}` on the requesting party's HTTPS origin unless its directory entry specifies another route.
 
 ## The five-action protocol
 

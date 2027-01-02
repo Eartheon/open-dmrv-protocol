@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'node:https';
 import { randomUUID, X509Certificate } from 'node:crypto';
-import { hash, envelope } from '@open-dmrv/sdk';
-import { Directory, Exchange, Store, deliver, handle, httpsCall } from '@open-dmrv/sdk/network';
+import { hash, envelope, sign } from '@open-dmrv/sdk';
+import { Directory, Exchange, Store, deliver, handle, httpsCall, Provider } from '@open-dmrv/sdk/network';
 
 const [home, pub, serial, command, arg, alias] = process.argv.slice(2);
 const read = (dir, file) => readFileSync(join(dir, file));
@@ -26,7 +26,31 @@ const signer = {
 };
 d.discover(party, d.network.capabilities(signer));
 const store = new Store(join(home, 'mail.sqlite'), d);
-const x = new Exchange(store, signer);
+const statuses = new Map();
+const x = new Exchange(store, signer, { status: (r) => statuses.get(r.id) });
+function resolve(collection, id, peer) {
+  if (
+    collection !== 'status' ||
+    !d.network
+      .peer(peer)
+      .roles.some((r) => ['implement', 'register', 'monitor', 'report', 'verify', 'attest'].includes(r))
+  )
+    return null;
+  return store.transaction(() => {
+    const r = store.get('issued', id);
+    if (!r) return null;
+    return sign(
+      {
+        objectId: id,
+        objectType: Array.isArray(r.type) ? 'Claim' : r.type,
+        issuer: party,
+        status: store.get('withdrawn', id) ? 'withdrawn' : 'active',
+        effectiveFrom: r.issuedAt,
+      },
+      signer,
+    );
+  });
+}
 const uid = () => `urn:uuid:${randomUUID()}`;
 function serve() {
   const url = new URL(d.network.peer(party).baseUrl);
@@ -53,14 +77,18 @@ function serve() {
         }
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
-        const { status, contentType, body } = handle(x, {
-          peer,
-          body: Buffer.concat(chunks),
-          method: req.method,
-          path: req.url,
-          contentType: req.headers['content-type'],
-          idempotencyKey: req.headers['idempotency-key'],
-        });
+        const { status, contentType, body } = handle(
+          x,
+          {
+            peer,
+            body: Buffer.concat(chunks),
+            method: req.method,
+            path: req.url,
+            contentType: req.headers['content-type'],
+            idempotencyKey: req.headers['idempotency-key'],
+          },
+          { resolve },
+        );
         res
           .writeHead(status, {
             'Content-Type': contentType,
@@ -102,6 +130,17 @@ else
       console.log(
         x.enqueue(envelope(ctx, { registrations: [{ kind: 'Activity', object: { id: activity, scope } }] }, signer)),
       );
+    } else if (command === 'respond') {
+      const { id, result, status } = JSON.parse(readFileSync(0, 'utf8'));
+      for (const s of status) statuses.set(s.objectId, s);
+      const req = x.inbox().find((r) => r.context.messageId === id);
+      const method = {
+        monitor: 'respondToMonitoring',
+        report: 'respondToReport',
+        verify: 'respondToVerification',
+        attest: 'respondToAttestation',
+      }[req.context.action];
+      console.log(new Provider(x)[method](req, result));
     } else if (command === 'dispatch') console.log(await deliver(x, () => tls));
     else if (command === 'inbox') console.log(JSON.stringify(x.inbox()));
     else

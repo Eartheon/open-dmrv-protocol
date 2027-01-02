@@ -21,6 +21,9 @@ AUX = (
     "/evidence/access-grants",
     "/evidence/read",
     "/evidence/consents",
+    "/participation/invitations",
+    "/participation/decisions",
+    "/participation/disclosures",
 )
 
 
@@ -57,10 +60,30 @@ def handle(
     *,
     read=None,
     resolve=None,
+    participation=None,
+    origin=None,
 ):
     s = exchange.store
     try:
         s.directory.live()
+        local = s.directory.network.peer(s.id)
+        listener = local["baseUrl"] if origin is None else origin
+        uri = listener + path
+        custom = any(
+            uri in urls for urls in local.get("callbackEndpoints", {}).values()
+        )
+        require(
+            path.startswith("/")
+            and (
+                listener == local["baseUrl"]
+                or (
+                    custom
+                    and method == "POST"
+                    and "https://" + urlsplit(uri).netloc == listener
+                )
+            ),
+            "CALLBACK_URI_INVALID",
+        )
         if method == "GET":
             with s.transaction():
                 pass
@@ -84,22 +107,55 @@ def handle(
             return _json(200, doc)
         require(method == "POST", "NOT_SUPPORTED")
         action = path.removeprefix("/")
-        if path == "/" + action and action in ACTIONS:
+        if custom or (path == "/" + action and action in ACTIONS):
             require(content_type == MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE")
             packet = decode(body)
             c = packet.get("context") if isinstance(packet, dict) else None
             require(
                 isinstance(c, dict)
-                and c.get("action") == action
+                and c.get("action") in ACTIONS
                 and c.get("messageId") == idempotency_key,
                 "INVALID_CONTEXT",
             )
-            return _json(
-                200 if action.startswith("on_") else 202, exchange.receive(packet, peer)
-            )
+            callback = c["action"].startswith("on_")
+            if callback:
+                s.directory.network.endpoint(s.id, c["action"], uri)
+            else:
+                require(
+                    listener == local["baseUrl"] and c["action"] == action,
+                    "INVALID_CONTEXT",
+                )
+            return _json(200 if callback else 202, exchange.receive(packet, peer, uri))
         require(path in AUX, "NOT_SUPPORTED")
         require(content_type == "application/json", "UNSUPPORTED_MEDIA_TYPE")
         doc = decode(body)
+        if path.startswith("/participation/"):
+            require(participation, "NOT_SUPPORTED")
+            invitation = path.endswith("invitations")
+            if path.endswith("disclosures"):
+                from . import verify
+                from .network import now, timestamp
+
+                check("EvidenceRequest", doc)
+                created = timestamp(doc["proof"]["created"])
+                trust = s.directory.trust(
+                    peer, doc["proof"]["verificationMethod"], doc["role"], created
+                )
+                require(
+                    doc["requester"] == peer
+                    and abs(now() - created) <= 60000
+                    and verify(
+                        doc, **trust, purpose="authentication", challenge=doc["id"]
+                    ),
+                    "INVALID_SIGNATURE",
+                )
+            else:
+                check("Activity" if invitation else "Participation", doc)
+                s.directory.record(
+                    doc, peer, "implement" if invitation else "controller"
+                )
+            participation(doc, peer)
+            return _json(200, doc)
         vault = Vault(s, exchange.signer)
         if path == "/scope/reservations":
             return _json(200, reserve(s, doc, peer, exchange.signer))
@@ -130,13 +186,23 @@ def handle(
 
 
 def https_call(
-    directory, party, path, doc=None, *, ca=None, cert=None, key=None, token=None
+    directory,
+    party,
+    path,
+    doc=None,
+    *,
+    ca=None,
+    cert=None,
+    key=None,
+    token=None,
+    original=None,
 ):
     directory.live()
     peer = directory.network.peer(party)
     action = path.removeprefix("/")
     core = action in ACTIONS and path == "/" + action
-    require(core or path == DISCOVERY or path in AUX, "NOT_SUPPORTED")
+    status_query = re.fullmatch(r"/status/[a-zA-Z0-9%._~-]+", path) and doc is None
+    require(core or path == DISCOVERY or path in AUX or status_query, "NOT_SUPPORTED")
     require(path == DISCOVERY or token or (cert and key), "TOKEN_INVALID")
     if path in AUX:
         check(
@@ -145,24 +211,46 @@ def https_call(
                 "/evidence/consents": "Consent",
                 "/evidence/access-grants": "EvidenceRequest",
                 "/evidence/read": "EvidenceGrant",
+                "/participation/invitations": "Activity",
+                "/participation/decisions": "Participation",
+                "/participation/disclosures": "EvidenceRequest",
             }[path],
             doc,
         )
         require(
-            doc.get("coordinator", doc.get("custodian")) == party
+            (
+                path.startswith("/participation/")
+                or doc.get("coordinator", doc.get("custodian")) == party
+            )
             and doc.get("issuer", doc.get("requester")) == directory.network.local_id,
             "INVALID_CONTEXT",
         )
-    data = None if path == DISCOVERY else canonicalize(doc)
+    if path == "/participation/invitations":
+        require(party in doc["controllers"])
+    data = None if path == DISCOVERY or status_query else canonicalize(doc)
     require(data is None or len(data) <= LIMIT, "PAYLOAD_TOO_LARGE")
     headers = {}
     if data is not None:
         headers["Content-Type"] = MEDIA_TYPE if core else "application/json"
+    origin = peer["baseUrl"]
+    pin = peer.get("tlsFingerprint")
     if core:
         require(
-            directory.authenticate(doc, False) == peer["baseUrl"] + path,
+            action not in peer.get("callbackEndpoints", {}) or original,
+            "CALLBACK_URI_INVALID",
+        )
+        destination = directory.authenticate(doc, False, original)
+        require(
+            doc["context"]["receiver"]["partyId"] == party
+            and doc["context"]["action"] == action,
             "INVALID_CONTEXT",
         )
+        parsed = urlsplit(destination)
+        path = parsed.path
+        origin = "https://" + parsed.netloc
+        if origin != peer["baseUrl"]:
+            require(not token and cert and key, "TOKEN_INVALID")
+            pin = peer.get("callbackTlsFingerprints", {}).get(origin, pin)
         headers["Idempotency-Key"] = doc["context"]["messageId"]
     if token:
         headers["Authorization"] = "Bearer " + token
@@ -170,14 +258,13 @@ def https_call(
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     if cert:
         ctx.load_cert_chain(cert, key)
-    url = urlsplit(peer["baseUrl"])
+    url = urlsplit(origin)
     client = HTTPSConnection(url.hostname, url.port, context=ctx, timeout=15)
     try:
         client.connect()
-        if "tlsFingerprint" in peer:
+        if pin:
             require(
-                "sha256:" + sha256(client.sock.getpeercert(True)).hexdigest()
-                == peer["tlsFingerprint"],
+                "sha256:" + sha256(client.sock.getpeercert(True)).hexdigest() == pin,
                 "INVALID_SIGNATURE",
             )
         client.request("POST" if data else "GET", path, body=data, headers=headers)
@@ -205,7 +292,7 @@ def https_call(
                 verify_reservation(directory, doc, result)
             if path == "/evidence/access-grants":
                 verify_grant(directory, result, doc)
-            if path == "/evidence/consents":
+            if path == "/evidence/consents" or path.startswith("/participation/"):
                 require(doc == result, "DIGEST_MISMATCH")
         if status == 200 and path == DISCOVERY:
             directory.discover(party, result)
@@ -226,6 +313,7 @@ def deliver(exchange, credentials):
             peer,
             "/" + c["action"],
             job["packet"],
+            original=job.get("original"),
             **credentials(peer),
         )
         return exchange.settle(job, status, body)
@@ -234,6 +322,7 @@ def deliver(exchange, credentials):
             "INVALID_SIGNATURE",
             "SCHEMA_INVALID",
             "INVALID_CONTEXT",
+            "CALLBACK_URI_INVALID",
             "UNSUPPORTED_MEDIA_TYPE",
             "PAYLOAD_TOO_LARGE",
             "TOKEN_INVALID",

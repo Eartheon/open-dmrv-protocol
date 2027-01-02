@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { compile } from 'json-schema-to-typescript';
 import { version, schema, actions, media, errors, resources } from '../protocol/v0.1.0/contract.mjs';
 import { withRegistration } from '../protocol/profiles/oncm-registration/contract.mjs';
+import { assurance } from '../protocol/profiles/assurance/contract.mjs';
 import { bundle, networkApi, release } from '../protocol/v0.3.0/contract.mjs';
 
 const directory = `protocol/v${version}`;
@@ -108,7 +109,7 @@ for (const sdk of ['sdks/typescript', 'sdks/python/open_dmrv']) {
   emit(`${sdk}/store.sql`, readFileSync(`protocol/v${release}/store.sql`, 'utf8').replaceAll('\r\n', '\n'));
 }
 const networkDefs = JSON.parse(JSON.stringify(bundle.$defs).replaceAll('#/$defs/', '#/definitions/'));
-const networkNames = Object.keys(networkDefs).filter((k) => !(k in schema.$defs));
+const networkNames = Object.keys(networkDefs).filter((k) => !(k in schema.$defs) && !k.startsWith('Assurance_'));
 emit(
   'sdks/typescript/network-wire.d.ts',
   await compile(
@@ -133,7 +134,8 @@ emit(`${profileDir}/openapi.json`, {
   components: { ...api.components, schemas: { ...components, ...extendedComponents } },
 });
 // The type generator uses draft-07's spelling for local definition pointers.
-const definitions = JSON.parse(JSON.stringify(extended.$defs).replaceAll('#/$defs/', '#/definitions/'));
+const sdkSchema = assurance(extended);
+const definitions = JSON.parse(JSON.stringify(sdkSchema.$defs).replaceAll('#/$defs/', '#/definitions/'));
 const model = {
   type: 'object',
   additionalProperties: false,
@@ -144,7 +146,7 @@ const model = {
 emit('sdks/typescript/wire.d.ts', await compile(model, 'Wire', { ignoreMinAndMaxItems: true }));
 for (const sdk of ['sdks/typescript', 'sdks/python/open_dmrv']) {
   if (!process.argv.includes('--check')) mkdirSync(sdk, { recursive: true });
-  emit(`${sdk}/schema.json`, extended);
+  emit(`${sdk}/schema.json`, sdkSchema);
 }
 for (const sdk of ['sdks/typescript', 'sdks/python']) {
   emit(`${sdk}/LICENSE`, readFileSync('LICENSE', 'utf8').replaceAll('\r\n', '\n'));

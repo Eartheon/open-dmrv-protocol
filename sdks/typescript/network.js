@@ -2,9 +2,22 @@ import Ajv from 'ajv/dist/2020.js';
 import formats from 'ajv-formats';
 import schema from './network.json' with { type: 'json' };
 import { createPublicKey } from 'node:crypto';
-import { ProtocolError, sign, validate, version, mediaType, verify, verifyEnvelope, digest } from './index.js';
+import {
+  ProtocolError,
+  sign,
+  validate,
+  version,
+  mediaType,
+  verify,
+  verifyEnvelope,
+  digest,
+  actions,
+  assertReply,
+} from './index.js';
 
 export const release = '0.3.0';
+export { Client, Provider, Submission } from './client.js';
+export { assuranceBundle, validateChain, basis, reference, revisionHistory } from './assurance.js';
 export { Store } from './state.js';
 export { Exchange, verifyReceipt } from './delivery.js';
 export { handle, deliver, httpsCall, decode } from './rest.js';
@@ -43,7 +56,7 @@ export class Network {
   #certs = new Map();
   constructor(config, localId) {
     check('NetworkConfig', config);
-    const origins = new Set(),
+    const origins = new Map(),
       agents = new Set();
     for (const p of structuredClone(config.participants)) {
       requireThat(
@@ -55,12 +68,38 @@ export class Network {
         'UNAUTHORISED_ROLE',
       );
       this.#parties.set(p.partyId, p);
+      requireThat(p.profiles.includes('assurance-v1') === Boolean(p.bundleModes), 'PROFILE_NOT_SUPPORTED');
       if (p.tlsFingerprint) {
         requireThat(!this.#certs.has(p.tlsFingerprint), 'INVALID_CONTEXT');
         this.#certs.set(p.tlsFingerprint, p.partyId);
       }
-      origins.add(p.baseUrl);
+      origins.set(p.baseUrl, p.partyId);
       agents.add(p.agentId);
+    }
+    const pins = new Map(this.#certs);
+    for (const p of this.#parties.values()) {
+      const extra = new Set();
+      for (const [action, urls] of Object.entries(p.callbackEndpoints ?? {})) {
+        requireThat(p.actions.includes(action), 'UNAUTHORISED_ROLE');
+        for (const url of urls) {
+          const origin = url.slice(0, url.indexOf('/', 8)),
+            path = url.slice(origin.length);
+          requireThat(
+            validOrigin(origin) &&
+              !path.split('/').some((x) => x === '.' || x === '..') &&
+              (!actions.includes(path.slice(1)) || path === '/' + action) &&
+              !/^\/(scope|participation|evidence|\.well-known)(\/|$)/.test(path),
+            'CALLBACK_URI_INVALID',
+          );
+          requireThat(!origins.has(origin) || origins.get(origin) === p.partyId, 'CALLBACK_URI_INVALID');
+          origins.set(origin, p.partyId);
+          if (origin !== p.baseUrl) extra.add(origin);
+        }
+      }
+      for (const [origin, pin] of Object.entries(p.callbackTlsFingerprints ?? {})) {
+        requireThat(extra.has(origin) && (!pins.has(pin) || pins.get(pin) === p.partyId), 'CALLBACK_URI_INVALID');
+        pins.set(pin, p.partyId);
+      }
     }
     this.domain = config.domain;
     for (const { namespace, coordinator } of config.authorities) {
@@ -89,12 +128,15 @@ export class Network {
   get requiresReservation() {
     return this.#authorities.size > 0;
   }
-  endpoint(id, action) {
+  endpoint(id, action, callbackUri) {
     const peer = this.peer(id);
     requireThat(peer.actions.includes(action), 'UNAUTHORISED_ROLE');
-    return `${peer.baseUrl}/${action}`;
+    const allowed = peer.callbackEndpoints?.[action] ?? [`${peer.baseUrl}/${action}`];
+    if (callbackUri === undefined) return allowed[0];
+    requireThat(action.startsWith('on_') && allowed.includes(callbackUri), 'CALLBACK_URI_INVALID');
+    return callbackUri;
   }
-  context(id, action, activityId, transactionId, subjects) {
+  context(id, action, activityId, transactionId, subjects, callbackUri) {
     requireThat(!action.startsWith('on_'), 'INVALID_CONTEXT');
     const party = (p, role) => ({ partyId: p.partyId, agentId: p.agentId, role });
     this.endpoint(id, action);
@@ -107,15 +149,20 @@ export class Network {
       subjects,
       sender: party(this.peer(this.localId), 'implement'),
       receiver: party(this.peer(id), action),
-      callbackUri: this.endpoint(this.localId, `on_${action}`),
+      callbackUri: this.endpoint(this.localId, `on_${action}`, callbackUri),
     };
   }
-  route(packet, incoming = true) {
+  route(packet, incoming = true, original) {
     const { context: c } = check('Envelope', packet);
     const a = this.peer(c.sender.partyId),
       b = this.peer(c.receiver.partyId);
     const callback = c.action.startsWith('on_'),
       verb = c.action.replace(/^on_/, '');
+    for (const p of [a, b]) {
+      requireThat(p.profiles.includes(c.profile), 'PROFILE_NOT_SUPPORTED');
+      if (!callback && c.profile === 'assurance-v1')
+        requireThat(p.bundleModes.includes(packet.message.assurance.mode), 'PROFILE_NOT_SUPPORTED');
+    }
     requireThat(
       c.domain === this.domain &&
         this.localId === (incoming ? b : a).partyId &&
@@ -127,13 +174,20 @@ export class Network {
       c.sender.role === (callback ? verb : 'implement') && c.receiver.role === receivingRole(c.action),
       'UNAUTHORISED_ROLE',
     );
-    const reverse = this.endpoint(a.partyId, callback ? verb : `on_${verb}`);
-    if (!callback) requireThat(c.callbackUri === reverse, 'CALLBACK_URI_INVALID');
+    if (callback) this.endpoint(a.partyId, verb);
+    else this.endpoint(a.partyId, `on_${verb}`, c.callbackUri);
     if (c.action === 'monitor') {
       const { start, end } = packet.message.observationRequest.temporal;
       requireThat(start <= end, 'INVALID_CONTEXT');
     }
     if (verb === 'verify') requireThat(a.organizationId !== b.organizationId, 'INDEPENDENCE_REQUIREMENT_FAILED');
+    if (original !== undefined) {
+      requireThat(callback, 'INVALID_CONTEXT');
+      assertReply(original, packet);
+      return this.endpoint(b.partyId, c.action, original.context.callbackUri);
+    }
+    // A callback has no URI of its own. Never guess among configured routes.
+    requireThat(!b.callbackEndpoints?.[c.action], 'CALLBACK_URI_INVALID');
     return this.endpoint(b.partyId, c.action);
   }
   capabilities(signer) {
@@ -240,12 +294,13 @@ export class Directory {
     requireThat(verify(doc, trust), 'INVALID_SIGNATURE');
     return doc;
   }
-  authenticate(packet, incoming = true) {
-    const endpoint = this.network.route(packet, incoming);
+  authenticate(packet, incoming = true, original) {
+    const endpoint = this.network.route(packet, incoming, original);
     const { context: c, proof: p } = packet;
     const created = Date.parse(p.created);
     requireThat(Math.abs(Date.parse(c.timestamp) - created) <= skew, 'INVALID_CONTEXT');
     verifyEnvelope(packet, this.trust(c.sender.partyId, p.verificationMethod, c.sender.role, created));
+    if (original !== undefined) this.authenticate(original, !incoming);
     return endpoint;
   }
   discover(id, document) {

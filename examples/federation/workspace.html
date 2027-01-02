@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open dMRV · Participant workspace</title>
+    <link rel="stylesheet" href="/ui.css" />
+    <script type="module" src="/ui.js"></script>
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="18" cy="12" r="10" />
+          <circle cx="12" cy="23" r="10" />
+          <circle cx="24" cy="23" r="10" /></svg
+        >Open dMRV
+      </div>
+      <div id="identity">Participant workspace</div>
+      <nav aria-label="Workspace"></nav>
+      <footer>Forum for Urban Informatics<br />Federation lab · v0.3</footer>
+    </aside>
+    <main>
+      <header>
+        <span id="breadcrumb">Participant workspace</span
+        ><button id="refresh" class="secondary">↻ &nbsp;Refresh</button>
+      </header>
+      <div id="notice" role="status" hidden></div>
+      <article><h1>Connecting…</h1></article>
+    </main>
+    <dialog>
+      <form method="dialog"><button class="secondary">Close</button></form>
+      <div id="detail"></div>
+    </dialog>
+  </body>
+</html>

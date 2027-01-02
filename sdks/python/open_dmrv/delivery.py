@@ -11,7 +11,8 @@ from . import (
     validate,
     verify,
 )
-from .network import now, require, timestamp
+from .assurance import validate_chain
+from .network import check, now, require, timestamp
 from .reservations import assert_result
 
 DAY = 86400000
@@ -44,7 +45,8 @@ def verify_receipt(directory, packet, receipt, status):
 
 
 class Exchange:
-    def __init__(self, store, signer):
+    def __init__(self, store, signer, *, resolve=None, status=None):
+        self.resolve, self.status_for = resolve, status
         self.store, self.signer = store, signer
 
     def _row(self, key):
@@ -52,15 +54,35 @@ class Exchange:
             "SELECT * FROM dmrv_mail WHERE id=?", (key,)
         ).fetchone()
 
-    def _save(self, packet, incoming, peer=None, replacement=None):
+    def _save(self, packet, incoming, peer=None, replacement=None, received_uri=None):
         s = self.store
         d = s.directory
-        d.authenticate(packet, incoming)
-        c = packet["context"]
+        c = check("Envelope", packet)["context"]
         key, fp, direction = c["messageId"], digest(packet), "in" if incoming else "out"
         if incoming:
             require(c["sender"]["partyId"] == peer)
         with s.transaction():
+            # Check the actual listener before replaying even an existing receipt.
+            original = None
+            if "correlationId" in c:
+                request = self._row(c["correlationId"])
+                require(
+                    request
+                    and request["direction"] != direction
+                    and not request["correlation"],
+                    "UNEXPECTED_CALLBACK",
+                )
+                original = _packet(request)
+            uri = d.authenticate(packet, incoming, original)
+            if incoming and original:
+                local = d.network.peer(s.id)
+                if received_uri is None:
+                    require(
+                        c["action"] not in local.get("callbackEndpoints", {}),
+                        "CALLBACK_URI_INVALID",
+                    )
+                    received_uri = local["baseUrl"] + "/" + c["action"]
+                require(received_uri == uri, "CALLBACK_URI_INVALID")
             old = self._row(key)
             if old:
                 require(
@@ -80,17 +102,48 @@ class Exchange:
                 s.put("replacement", replacement, key)
                 s.log("replacement", [replacement, key])
             corr = c.get("correlationId")
+            if not corr and c["profile"] == "assurance-v1":
+                validate_chain(d, packet, resolve=self.resolve)
             if corr:
-                original = self._row(corr)
                 require(
-                    original
-                    and original["direction"] != direction
-                    and not s.db.execute(
+                    not s.db.execute(
                         "SELECT 1 FROM dmrv_mail WHERE correlation=?", (corr,)
                     ).fetchone(),
                     "UNEXPECTED_CALLBACK",
                 )
-                assert_result(d, _packet(original), packet)
+                assert_result(d, original, packet)
+                if (
+                    c["profile"] == "assurance-v1"
+                    and packet["message"]["status"] == "completed"
+                ):
+                    validate_chain(
+                        d,
+                        original,
+                        resolve=self.resolve,
+                        status=self.status_for,
+                        require_active=not incoming,
+                        reply=packet,
+                    )
+                    if not incoming:
+                        m = packet["message"]
+                        record = (
+                            m["registrationResults"][0]
+                            if "registrationResults" in m
+                            else next(
+                                m[k]
+                                for k in (
+                                    "evidenceManifest",
+                                    "claim",
+                                    "verificationResult",
+                                    "attestation",
+                                )
+                                if k in m
+                            )
+                        )
+                        require(
+                            not s.get("issued", record["id"]), "CONFLICTING_REVISION"
+                        )
+                        s.put("issued", record["id"], record)
                 s.db.execute(
                     "UPDATE dmrv_mail SET state='complete',lease=NULL,error=NULL WHERE id=?",
                     (corr,),
@@ -120,8 +173,8 @@ class Exchange:
             s.log(state, fp)
             return receipt if incoming else key
 
-    def receive(self, packet, authenticated_party):
-        return self._save(packet, True, authenticated_party)
+    def receive(self, packet, authenticated_party, received_uri=None):
+        return self._save(packet, True, authenticated_party, received_uri=received_uri)
 
     def enqueue(self, packet):
         return self._save(packet, False)
@@ -154,7 +207,9 @@ class Exchange:
                 c["activityId"],
                 c["transactionId"],
                 c["subjects"],
+                c["callbackUri"],
             )
+            ctx["profile"] = c["profile"]
             return self._save(
                 envelope(ctx, packet["message"], self.signer), False, replacement=key
             )
@@ -167,6 +222,20 @@ class Exchange:
                     "SELECT * FROM dmrv_mail WHERE state='received' ORDER BY created,id LIMIT 100"
                 )
             ]
+
+    def reply(self, key):
+        with self.store.transaction():
+            original = self._row(key)
+            require(
+                original
+                and original["direction"] == "out"
+                and not original["correlation"],
+                "OBJECT_NOT_FOUND",
+            )
+            row = self.store.db.execute(
+                "SELECT * FROM dmrv_mail WHERE correlation=? AND direction='in'", (key,)
+            ).fetchone()
+            return _packet(row) if row else None
 
     def consume(self, key):
         with self.store.transaction():
@@ -239,7 +308,14 @@ class Exchange:
                 s.log("dead", key)
                 return None
             try:
-                endpoint = s.directory.authenticate(packet, False)
+                original = None
+                if row["correlation"]:
+                    request = self._row(row["correlation"])
+                    require(
+                        request and request["direction"] == "in", "UNEXPECTED_CALLBACK"
+                    )
+                    original = _packet(request)
+                endpoint = s.directory.authenticate(packet, False, original)
             except ProtocolError as exc:
                 s.db.execute(
                     "UPDATE dmrv_mail SET state='dead',lease=NULL,error=? WHERE id=?",
@@ -251,7 +327,13 @@ class Exchange:
                 "UPDATE dmrv_mail SET state='sending',lease=?,due=?,attempts=attempts+1 WHERE id=?",
                 (lease, at + 60000, key),
             )
-            return {"id": key, "lease": lease, "packet": packet, "endpoint": endpoint}
+            return {
+                "id": key,
+                "lease": lease,
+                "packet": packet,
+                "endpoint": endpoint,
+                **({"original": original} if original else {}),
+            }
 
     def settle(self, job, status, body=None):
         s = self.store

@@ -196,7 +196,15 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "The signed context.callbackUri selects the exact permitted result URL for this request. See CallbackEndpoints.",
+        "callbacks": {
+          "on_register": {
+            "{$request.body#/context/callbackUri}": {
+              "$ref": "#/paths/~1on_register"
+            }
+          }
+        }
       }
     },
     "/on_register": {
@@ -375,7 +383,8 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "Default path. POST the signed on_register envelope to the original request's authorised context.callbackUri, preserving this operation's action, headers and response contract."
       }
     },
     "/monitor": {
@@ -554,7 +563,15 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "The signed context.callbackUri selects the exact permitted result URL for this request. See CallbackEndpoints.",
+        "callbacks": {
+          "on_monitor": {
+            "{$request.body#/context/callbackUri}": {
+              "$ref": "#/paths/~1on_monitor"
+            }
+          }
+        }
       }
     },
     "/on_monitor": {
@@ -733,7 +750,8 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "Default path. POST the signed on_monitor envelope to the original request's authorised context.callbackUri, preserving this operation's action, headers and response contract."
       }
     },
     "/report": {
@@ -912,7 +930,15 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "The signed context.callbackUri selects the exact permitted result URL for this request. See CallbackEndpoints.",
+        "callbacks": {
+          "on_report": {
+            "{$request.body#/context/callbackUri}": {
+              "$ref": "#/paths/~1on_report"
+            }
+          }
+        }
       }
     },
     "/on_report": {
@@ -1091,7 +1117,8 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "Default path. POST the signed on_report envelope to the original request's authorised context.callbackUri, preserving this operation's action, headers and response contract."
       }
     },
     "/verify": {
@@ -1270,7 +1297,15 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "The signed context.callbackUri selects the exact permitted result URL for this request. See CallbackEndpoints.",
+        "callbacks": {
+          "on_verify": {
+            "{$request.body#/context/callbackUri}": {
+              "$ref": "#/paths/~1on_verify"
+            }
+          }
+        }
       }
     },
     "/on_verify": {
@@ -1449,7 +1484,8 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "Default path. POST the signed on_verify envelope to the original request's authorised context.callbackUri, preserving this operation's action, headers and response contract."
       }
     },
     "/attest": {
@@ -1628,7 +1664,15 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "The signed context.callbackUri selects the exact permitted result URL for this request. See CallbackEndpoints.",
+        "callbacks": {
+          "on_attest": {
+            "{$request.body#/context/callbackUri}": {
+              "$ref": "#/paths/~1on_attest"
+            }
+          }
+        }
       }
     },
     "/on_attest": {
@@ -1807,7 +1851,8 @@
               "$ref": "#/components/schemas/MessageId"
             }
           }
-        ]
+        ],
+        "description": "Default path. POST the signed on_attest envelope to the original request's authorised context.callbackUri, preserving this operation's action, headers and response contract."
       }
     },
     "/.well-known/open-dmrv": {
@@ -3673,6 +3718,507 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SCHEMA_INVALID, CALLBACK_URI_INVALID, INVALID_CONTEXT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_SIGNATURE, TOKEN_INVALID, TOKEN_EXPIRED, EXPIRED_KEY, REVOKED_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCESS_DENIED, ACCESS_GRANT_EXPIRED, ACCESS_SCOPE_INSUFFICIENT, UNAUTHORISED_ROLE, INDEPENDENCE_REQUIREMENT_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OBJECT_NOT_FOUND, NOT_SUPPORTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICTING_MESSAGE, CONFLICTING_REVISION, UNEXPECTED_CALLBACK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "RESOURCE_WITHDRAWN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PROFILE_NOT_SUPPORTED, DIGEST_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "CALLBACK_DELIVERY_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "EVIDENCE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "PROCESSING_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/participation/invitations": {
+      "post": {
+        "operationId": "networkActivity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Activity"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SCHEMA_INVALID, CALLBACK_URI_INVALID, INVALID_CONTEXT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_SIGNATURE, TOKEN_INVALID, TOKEN_EXPIRED, EXPIRED_KEY, REVOKED_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCESS_DENIED, ACCESS_GRANT_EXPIRED, ACCESS_SCOPE_INSUFFICIENT, UNAUTHORISED_ROLE, INDEPENDENCE_REQUIREMENT_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OBJECT_NOT_FOUND, NOT_SUPPORTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICTING_MESSAGE, CONFLICTING_REVISION, UNEXPECTED_CALLBACK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "RESOURCE_WITHDRAWN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PROFILE_NOT_SUPPORTED, DIGEST_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "CALLBACK_DELIVERY_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "EVIDENCE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "PROCESSING_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/participation/decisions": {
+      "post": {
+        "operationId": "networkParticipation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Participation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Participation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SCHEMA_INVALID, CALLBACK_URI_INVALID, INVALID_CONTEXT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_SIGNATURE, TOKEN_INVALID, TOKEN_EXPIRED, EXPIRED_KEY, REVOKED_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCESS_DENIED, ACCESS_GRANT_EXPIRED, ACCESS_SCOPE_INSUFFICIENT, UNAUTHORISED_ROLE, INDEPENDENCE_REQUIREMENT_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OBJECT_NOT_FOUND, NOT_SUPPORTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICTING_MESSAGE, CONFLICTING_REVISION, UNEXPECTED_CALLBACK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "RESOURCE_WITHDRAWN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PROFILE_NOT_SUPPORTED, DIGEST_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "CALLBACK_DELIVERY_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "EVIDENCE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "PROCESSING_TIMEOUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nack"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/participation/disclosures": {
+      "post": {
+        "operationId": "requestControllerConsent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceRequest"
                 }
               }
             }
@@ -6585,9 +7131,8 @@
               },
               "callbackUri": {
                 "type": "string",
-                "minLength": 1,
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
                 "maxLength": 512,
-                "pattern": "^https://[^/?#@\\s]+(?:/[^?#\\s]*)?$",
                 "format": "uri"
               }
             },
@@ -6858,6 +7403,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_register"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_register"
           }
         ]
       },
@@ -7271,6 +7819,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_on_register"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_on_register"
           }
         ]
       },
@@ -7413,9 +7964,8 @@
               },
               "callbackUri": {
                 "type": "string",
-                "minLength": 1,
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
                 "maxLength": 512,
-                "pattern": "^https://[^/?#@\\s]+(?:/[^?#\\s]*)?$",
                 "format": "uri"
               }
             },
@@ -7708,6 +8258,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_monitor"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_monitor"
           }
         ]
       },
@@ -8112,6 +8665,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_on_monitor"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_on_monitor"
           }
         ]
       },
@@ -8254,9 +8810,8 @@
               },
               "callbackUri": {
                 "type": "string",
-                "minLength": 1,
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
                 "maxLength": 512,
-                "pattern": "^https://[^/?#@\\s]+(?:/[^?#\\s]*)?$",
                 "format": "uri"
               }
             },
@@ -8553,6 +9108,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_report"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_report"
           }
         ]
       },
@@ -8957,6 +9515,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_on_report"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_on_report"
           }
         ]
       },
@@ -9099,9 +9660,8 @@
               },
               "callbackUri": {
                 "type": "string",
-                "minLength": 1,
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
                 "maxLength": 512,
-                "pattern": "^https://[^/?#@\\s]+(?:/[^?#\\s]*)?$",
                 "format": "uri"
               }
             },
@@ -9322,6 +9882,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_verify"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_verify"
           }
         ]
       },
@@ -9726,6 +10289,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_on_verify"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_on_verify"
           }
         ]
       },
@@ -9868,9 +10434,8 @@
               },
               "callbackUri": {
                 "type": "string",
-                "minLength": 1,
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
                 "maxLength": 512,
-                "pattern": "^https://[^/?#@\\s]+(?:/[^?#\\s]*)?$",
                 "format": "uri"
               }
             },
@@ -10083,6 +10648,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_attest"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_attest"
           }
         ]
       },
@@ -10487,6 +11055,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/Core_on_attest"
+          },
+          {
+            "$ref": "#/components/schemas/Assurance_on_attest"
           }
         ]
       },
@@ -10543,6 +11114,75 @@
             "$ref": "#/components/schemas/PeriodVerification"
           }
         ]
+      },
+      "CallbackEndpoints": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "on_register": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+              "maxLength": 512,
+              "format": "uri"
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "uniqueItems": true
+          },
+          "on_monitor": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+              "maxLength": 512,
+              "format": "uri"
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "uniqueItems": true
+          },
+          "on_report": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+              "maxLength": 512,
+              "format": "uri"
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "uniqueItems": true
+          },
+          "on_verify": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+              "maxLength": 512,
+              "format": "uri"
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "uniqueItems": true
+          },
+          "on_attest": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+              "maxLength": 512,
+              "format": "uri"
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "uniqueItems": true
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "Exact authorised callback URLs per advertised action. First is default. Omitted actions use baseUrl plus /on_{verb}."
       },
       "Endpoint": {
         "type": "object",
@@ -10618,7 +11258,10 @@
           "profiles": {
             "type": "array",
             "items": {
-              "const": "core"
+              "enum": [
+                "core",
+                "assurance-v1"
+              ]
             },
             "minItems": 1,
             "maxItems": 64,
@@ -10627,6 +11270,37 @@
           "tlsFingerprint": {
             "type": "string",
             "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "bundleModes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "embedded",
+                "hybrid",
+                "referenced"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "callbackEndpoints": {
+            "$ref": "#/components/schemas/CallbackEndpoints"
+          },
+          "callbackTlsFingerprints": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 160,
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "description": "Optional server leaf pins for separate callback origins. Otherwise the participant pin applies."
           }
         },
         "additionalProperties": false
@@ -11306,6 +11980,2432 @@
           },
           "proof": {
             "$ref": "#/components/schemas/RecordProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$",
+            "format": "uri"
+          },
+          "issuer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$",
+            "format": "uri"
+          },
+          "periodId": {
+            "$ref": "#/components/schemas/MessageId"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/RecordProof"
+          },
+          "type": {
+            "const": "Activity"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "scope": {
+            "type": "object",
+            "properties": {
+              "namespace": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "maxItems": 128,
+                "uniqueItems": true
+              },
+              "profiles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "maxItems": 128,
+                "uniqueItems": true
+              },
+              "start": {
+                "type": "string",
+                "format": "date"
+              },
+              "end": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "namespace",
+              "subjects",
+              "profiles",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "controllers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^\\S+$"
+            },
+            "minItems": 1,
+            "maxItems": 128
+          }
+        },
+        "required": [
+          "id",
+          "issuer",
+          "issuedAt",
+          "activityId",
+          "periodId",
+          "proof",
+          "type",
+          "name",
+          "scope",
+          "controllers"
+        ],
+        "additionalProperties": false
+      },
+      "Participation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$",
+            "format": "uri"
+          },
+          "issuer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "activityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$",
+            "format": "uri"
+          },
+          "periodId": {
+            "$ref": "#/components/schemas/MessageId"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/RecordProof"
+          },
+          "type": {
+            "const": "Participation"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$"
+          },
+          "activity": {
+            "$ref": "#/components/schemas/Reference"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        },
+        "required": [
+          "id",
+          "issuer",
+          "issuedAt",
+          "activityId",
+          "periodId",
+          "proof",
+          "type",
+          "subject",
+          "activity",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "BoundRegistrationResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RegistrationResult"
+          },
+          {
+            "type": "object",
+            "required": [
+              "periodId",
+              "basis"
+            ],
+            "properties": {
+              "periodId": {
+                "$ref": "#/components/schemas/MessageId"
+              },
+              "basis": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              }
+            }
+          }
+        ]
+      },
+      "BoundEvidenceManifest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EvidenceManifest"
+          },
+          {
+            "type": "object",
+            "required": [
+              "periodId",
+              "basis"
+            ],
+            "properties": {
+              "periodId": {
+                "$ref": "#/components/schemas/MessageId"
+              },
+              "basis": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              }
+            }
+          }
+        ]
+      },
+      "BoundClaim": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Claim"
+          },
+          {
+            "type": "object",
+            "required": [
+              "periodId",
+              "basis"
+            ],
+            "properties": {
+              "periodId": {
+                "$ref": "#/components/schemas/MessageId"
+              },
+              "basis": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              }
+            }
+          }
+        ]
+      },
+      "BoundVerificationResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/VerificationResult"
+          },
+          {
+            "type": "object",
+            "required": [
+              "periodId",
+              "basis"
+            ],
+            "properties": {
+              "periodId": {
+                "$ref": "#/components/schemas/MessageId"
+              },
+              "basis": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              }
+            }
+          }
+        ]
+      },
+      "BoundAttestation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Attestation"
+          },
+          {
+            "type": "object",
+            "required": [
+              "periodId",
+              "basis"
+            ],
+            "properties": {
+              "periodId": {
+                "$ref": "#/components/schemas/MessageId"
+              },
+              "basis": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              }
+            }
+          }
+        ]
+      },
+      "AssuranceRecord": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Activity"
+          },
+          {
+            "$ref": "#/components/schemas/Participation"
+          },
+          {
+            "$ref": "#/components/schemas/BoundRegistrationResult"
+          },
+          {
+            "$ref": "#/components/schemas/BoundEvidenceManifest"
+          },
+          {
+            "$ref": "#/components/schemas/BoundClaim"
+          },
+          {
+            "$ref": "#/components/schemas/DeveloperDeclaration"
+          },
+          {
+            "$ref": "#/components/schemas/BoundVerificationResult"
+          },
+          {
+            "$ref": "#/components/schemas/BoundAttestation"
+          }
+        ]
+      },
+      "BundleEntry": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "Activity",
+              "Participation",
+              "RegistrationResult",
+              "EvidenceManifest",
+              "Claim",
+              "DeveloperDeclaration",
+              "VerificationResult",
+              "Attestation"
+            ]
+          },
+          "issuer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^\\S+$"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/Reference"
+          },
+          "record": {
+            "$ref": "#/components/schemas/AssuranceRecord"
+          }
+        },
+        "required": [
+          "kind",
+          "issuer",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "AssuranceBundle": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "AssuranceBundle"
+          },
+          "mode": {
+            "enum": [
+              "embedded",
+              "hybrid",
+              "referenced"
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BundleEntry"
+            },
+            "minItems": 2,
+            "maxItems": 135
+          }
+        },
+        "required": [
+          "type",
+          "mode",
+          "entries"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "embedded"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "record": true
+                    },
+                    "required": [
+                      "record"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "referenced"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "record": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Assurance_register": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "callbackUri"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "register"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "callbackUri": {
+                "type": "string",
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+                "maxLength": 512,
+                "format": "uri"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "registrations",
+              "assurance"
+            ],
+            "properties": {
+              "registrations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "object"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$"
+                    },
+                    "object": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512,
+                          "pattern": "^\\S+$",
+                          "format": "uri"
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 1
+              },
+              "assurance": {
+                "$ref": "#/components/schemas/AssuranceBundle"
+              }
+            },
+            "additionalProperties": false
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_on_register": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "correlationId"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "on_register"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "correlationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "registrationResults"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "completed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "registrationResults": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/BoundRegistrationResult"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "error"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "failed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "error": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_monitor": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "callbackUri"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "monitor"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "callbackUri": {
+                "type": "string",
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+                "maxLength": 512,
+                "format": "uri"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "registration",
+              "observationRequest",
+              "assurance"
+            ],
+            "properties": {
+              "registration": {
+                "$ref": "#/components/schemas/Reference"
+              },
+              "observationRequest": {
+                "type": "object",
+                "required": [
+                  "phenomena",
+                  "temporal",
+                  "spatial"
+                ],
+                "properties": {
+                  "phenomena": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$"
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "temporal": {
+                    "type": "object",
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "spatial": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "assurance": {
+                "$ref": "#/components/schemas/AssuranceBundle"
+              }
+            },
+            "additionalProperties": false
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_on_monitor": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "correlationId"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "on_monitor"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "correlationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "evidenceManifest"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "completed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "evidenceManifest": {
+                    "$ref": "#/components/schemas/BoundEvidenceManifest"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "error"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "failed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "error": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_report": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "callbackUri"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "report"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "callbackUri": {
+                "type": "string",
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+                "maxLength": 512,
+                "format": "uri"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "evidence",
+              "methodologies",
+              "claimTypes",
+              "assurance"
+            ],
+            "properties": {
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Reference"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "methodologies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "version"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$",
+                      "format": "uri"
+                    },
+                    "version": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^\\S+$"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "claimTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "assurance": {
+                "$ref": "#/components/schemas/AssuranceBundle"
+              }
+            },
+            "additionalProperties": false
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_on_report": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "correlationId"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "on_report"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "correlationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "claim"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "completed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "claim": {
+                    "$ref": "#/components/schemas/BoundClaim"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "error"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "failed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "error": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_verify": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "callbackUri"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "verify"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "callbackUri": {
+                "type": "string",
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+                "maxLength": 512,
+                "format": "uri"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "claim",
+              "verificationScope",
+              "assurance"
+            ],
+            "properties": {
+              "claim": {
+                "$ref": "#/components/schemas/Reference"
+              },
+              "verificationScope": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "assurance": {
+                "$ref": "#/components/schemas/AssuranceBundle"
+              }
+            },
+            "additionalProperties": false
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_on_verify": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "correlationId"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "on_verify"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "correlationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "verificationResult"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "completed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "verificationResult": {
+                    "$ref": "#/components/schemas/BoundVerificationResult"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "error"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "failed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "error": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_attest": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "callbackUri"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "attest"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "callbackUri": {
+                "type": "string",
+                "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$",
+                "maxLength": 512,
+                "format": "uri"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "claim",
+              "verificationResult",
+              "assurance"
+            ],
+            "properties": {
+              "claim": {
+                "$ref": "#/components/schemas/Reference"
+              },
+              "verificationResult": {
+                "$ref": "#/components/schemas/Reference"
+              },
+              "assurance": {
+                "$ref": "#/components/schemas/AssuranceBundle"
+              }
+            },
+            "additionalProperties": false
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assurance_on_attest": {
+        "type": "object",
+        "required": [
+          "context",
+          "message",
+          "proof"
+        ],
+        "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "protocol",
+              "version",
+              "profile",
+              "domain",
+              "action",
+              "messageId",
+              "transactionId",
+              "timestamp",
+              "activityId",
+              "subjects",
+              "sender",
+              "receiver",
+              "correlationId"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "org.open-dmrv"
+              },
+              "version": {
+                "const": "0.1.0"
+              },
+              "profile": {
+                "const": "assurance-v1"
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$"
+              },
+              "action": {
+                "const": "on_attest"
+              },
+              "messageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "transactionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "activityId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^\\S+$",
+                "format": "uri"
+              },
+              "subjects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^\\S+$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "sender": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "receiver": {
+                "type": "object",
+                "required": [
+                  "partyId",
+                  "agentId",
+                  "role"
+                ],
+                "properties": {
+                  "partyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "agentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^\\S+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "correlationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "attestation"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "completed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "attestation": {
+                    "$ref": "#/components/schemas/BoundAttestation"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "completedAt",
+                  "error"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "failed"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "error": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "proof": {
+            "$ref": "#/components/schemas/EnvelopeProof"
           }
         },
         "additionalProperties": false

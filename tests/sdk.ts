@@ -41,3 +41,42 @@ function route(config: unknown, trust: Directory) {
   );
 }
 void route;
+import { Client, Provider } from '@open-dmrv/sdk/network';
+async function typed(client: Client, provider: Provider) {
+  const input = { provider: 'assurance', subjects: ['parcel'], activityId: 'urn:activity:1' };
+  const job = client.verify({ ...input, ...message, callbackUri: 'https://hooks.example.org/on_verify' });
+  // @ts-expect-error The override must be one concrete URL.
+  client.verify({ ...input, ...message, callbackUri: ['https://hooks.example.org/on_verify'] });
+  const receipt = await job.waitForAcknowledgement();
+  const signed = await job.waitForResult();
+  const result: Wire['VerificationResult'] = signed;
+  // @ts-expect-error a verify input cannot be submitted to the monitor operation
+  client.monitor({ ...input, ...message });
+  const request = provider.pending('verify')[0];
+  // @ts-expect-error a verification request cannot be answered with an attestation
+  provider.respondToAttestation(request, result);
+  return [receipt, result];
+}
+void typed;
+import { assuranceBundle, reference, type AssuranceRecord } from '@open-dmrv/sdk/network';
+function submitHistory(client: Client, records: AssuranceRecord[]) {
+  const activity = records[0],
+    claim = records.at(-2);
+  if (activity.type !== 'Activity' || !claim || !Array.isArray(claim.type)) throw Error('Check history');
+  return client.verify({
+    provider: 'assurance',
+    activityId: activity.id,
+    transactionId: activity.periodId,
+    subjects: activity.scope.subjects,
+    assurance: assuranceBundle(records),
+    claim: reference(claim),
+    verificationScope: ['provenance', 'evidenceIntegrity', 'recalculation'],
+  });
+}
+void submitHistory;
+async function advance(client: Client, records: AssuranceRecord[]) {
+  const verification = await submitHistory(client, records).waitForResult();
+  const basis: string = verification.basis;
+  return [basis, assuranceBundle([...records, verification])];
+}
+void advance;

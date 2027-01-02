@@ -1,0 +1,19 @@
+{
+  "release": "0.3.0",
+  "version": "0.1.0",
+  "mediaType": "application/vnd.open-dmrv+json;version=0.1.0",
+  "domain": "agriculture",
+  "proofDomain": "dmrv-lab.example",
+  "authorities": [{"namespace":"land","coordinator":"land"}],
+  "participants": [
+    {"partyId":"implementer","agentId":"farm-api","organizationId":"farm","baseUrl":"https://192.168.50.11:8443","roles":["implement"],"actions":["on_register","on_monitor","on_report","on_verify","on_attest"],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"farmer","agentId":"farmer-api","organizationId":"producer","baseUrl":"https://192.168.50.11:8444","roles":["controller"],"actions":[],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"registry","agentId":"registry-api","organizationId":"domestic","baseUrl":"https://192.168.50.12:8443","roles":["register"],"actions":["register"],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"field","agentId":"field-api","organizationId":"monitoring","baseUrl":"https://192.168.50.11:8445","roles":["monitor","report","custodian"],"actions":["monitor","report"],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"assurance","agentId":"assurance-api","organizationId":"auditor","baseUrl":"https://192.168.50.13:8443","roles":["verify"],"actions":["verify"],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"authority","agentId":"authority-api","organizationId":"council","baseUrl":"https://192.168.50.13:8444","roles":["attest"],"actions":["attest"],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"land","agentId":"land-api","organizationId":"land-office","baseUrl":"https://192.168.50.12:8444","roles":["coordinator"],"actions":[],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"alternate","agentId":"alternate-api","organizationId":"voluntary","baseUrl":"https://192.168.50.12:8445","roles":["register"],"actions":["register"],"profiles":["assurance-v1"],"bundleModes":["hybrid"]},
+    {"partyId":"reporter","agentId":"reporter-api","organizationId":"analytics","baseUrl":"https://192.168.50.11:8446","roles":["report"],"actions":["report"],"profiles":["assurance-v1"],"bundleModes":["hybrid"]}
+  ]
+}

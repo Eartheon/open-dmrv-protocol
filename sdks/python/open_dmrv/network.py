@@ -17,10 +17,12 @@ from cryptography.hazmat.primitives.serialization import (
 from jsonschema import Draft202012Validator, FormatChecker
 
 from . import (
+    ACTIONS,
     MEDIA_TYPE,
     VERSION,
     ProtocolError,
     _now,
+    assert_reply,
     digest,
     sign,
     validate,
@@ -97,9 +99,38 @@ class Network:
             origins.add(p["baseUrl"])
             agents.add(p["agentId"])
             self._parties[p["partyId"]] = p
+            require(
+                ("assurance-v1" in p["profiles"]) == bool(p.get("bundleModes")),
+                "PROFILE_NOT_SUPPORTED",
+            )
             if "tlsFingerprint" in p:
                 require(p["tlsFingerprint"] not in self._certs, "INVALID_CONTEXT")
                 self._certs[p["tlsFingerprint"]] = p["partyId"]
+        owners = {p["baseUrl"]: p["partyId"] for p in self._parties.values()}
+        pins = self._certs.copy()
+        for p in self._parties.values():
+            extra = set()
+            for action, urls in p.get("callbackEndpoints", {}).items():
+                require(action in p["actions"], "UNAUTHORISED_ROLE")
+                for url in urls:
+                    origin, path = url[: url.index("/", 8)], url[url.index("/", 8) :]
+                    require(
+                        _valid_origin(origin)
+                        and not {".", ".."}.intersection(path.split("/"))
+                        and (path[1:] not in ACTIONS or path == "/" + action)
+                        and path.split("/")[1]
+                        not in ("scope", "participation", "evidence", ".well-known")
+                        and owners.setdefault(origin, p["partyId"]) == p["partyId"],
+                        "CALLBACK_URI_INVALID",
+                    )
+                    if origin != p["baseUrl"]:
+                        extra.add(origin)
+            for origin, pin in p.get("callbackTlsFingerprints", {}).items():
+                require(
+                    origin in extra
+                    and pins.setdefault(pin, p["partyId"]) == p["partyId"],
+                    "CALLBACK_URI_INVALID",
+                )
         self.domain = config["domain"]
         self._authorities = {}
         for rule in config["authorities"]:
@@ -129,12 +160,22 @@ class Network:
     def requires_reservation(self):
         return bool(self._authorities)
 
-    def endpoint(self, party, action):
+    def endpoint(self, party, action, callback_uri=None):
         p = self.peer(party)
         require(action in p["actions"], "UNAUTHORISED_ROLE")
-        return p["baseUrl"] + "/" + action
+        allowed = p.get("callbackEndpoints", {}).get(
+            action, [p["baseUrl"] + "/" + action]
+        )
+        if callback_uri is None:
+            return allowed[0]
+        require(
+            action.startswith("on_") and callback_uri in allowed, "CALLBACK_URI_INVALID"
+        )
+        return callback_uri
 
-    def context(self, party, action, activity_id, transaction_id, subjects):
+    def context(
+        self, party, action, activity_id, transaction_id, subjects, callback_uri=None
+    ):
         require(not action.startswith("on_"), "INVALID_CONTEXT")
 
         def identity(p, role):
@@ -150,15 +191,22 @@ class Network:
             "subjects": subjects,
             "sender": identity(self.peer(self.local_id), "implement"),
             "receiver": identity(self.peer(party), action),
-            "callbackUri": self.endpoint(self.local_id, "on_" + action),
+            "callbackUri": self.endpoint(self.local_id, "on_" + action, callback_uri),
         }
 
-    def route(self, packet, incoming=True):
+    def route(self, packet, incoming=True, original=None):
         c = check("Envelope", packet)["context"]
         a, b = self.peer(c["sender"]["partyId"]), self.peer(c["receiver"]["partyId"])
         action = c["action"]
         callback = action.startswith("on_")
         verb = action.removeprefix("on_")
+        for p in (a, b):
+            require(c["profile"] in p["profiles"], "PROFILE_NOT_SUPPORTED")
+            if not callback and c["profile"] == "assurance-v1":
+                require(
+                    packet["message"]["assurance"]["mode"] in p["bundleModes"],
+                    "PROFILE_NOT_SUPPORTED",
+                )
         require(
             c["domain"] == self.domain
             and self.local_id == (b if incoming else a)["partyId"]
@@ -171,9 +219,10 @@ class Network:
             and c["receiver"]["role"] == receiving_role(action),
             "UNAUTHORISED_ROLE",
         )
-        reverse = self.endpoint(a["partyId"], verb if callback else "on_" + verb)
-        if not callback:
-            require(c["callbackUri"] == reverse, "CALLBACK_URI_INVALID")
+        if callback:
+            self.endpoint(a["partyId"], verb)
+        else:
+            self.endpoint(a["partyId"], "on_" + verb, c["callbackUri"])
         if action == "monitor":
             period = packet["message"]["observationRequest"]["temporal"]
             require(period["start"] <= period["end"], "INVALID_CONTEXT")
@@ -182,6 +231,14 @@ class Network:
                 a["organizationId"] != b["organizationId"],
                 "INDEPENDENCE_REQUIREMENT_FAILED",
             )
+        if original is not None:
+            require(callback, "INVALID_CONTEXT")
+            assert_reply(original, packet)
+            return self.endpoint(
+                b["partyId"], action, original["context"]["callbackUri"]
+            )
+        # A callback has no URI of its own. Never guess among configured routes.
+        require(action not in b.get("callbackEndpoints", {}), "CALLBACK_URI_INVALID")
         return self.endpoint(b["partyId"], action)
 
     def capabilities(self, signer):
@@ -332,8 +389,8 @@ class Directory:
         )
         return doc
 
-    def authenticate(self, packet, incoming=True):
-        endpoint = self.network.route(packet, incoming)
+    def authenticate(self, packet, incoming=True, original=None):
+        endpoint = self.network.route(packet, incoming, original)
         c, p = packet["context"], packet["proof"]
         created = timestamp(p["created"])
         require(abs(timestamp(c["timestamp"]) - created) <= SKEW, "INVALID_CONTEXT")
@@ -346,6 +403,8 @@ class Directory:
                 created,
             ),
         )
+        if original is not None:
+            self.authenticate(original, not incoming)
         return endpoint
 
     def discover(self, party, document):

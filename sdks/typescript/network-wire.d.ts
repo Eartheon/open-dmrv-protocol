@@ -6,8 +6,348 @@
  */
 
 export type MessageId = string;
+export type BoundRegistrationResult = RegistrationResult & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type RegistrationResult = (
+  | {
+      revisionOf?: never;
+    }
+  | {
+      supersedes: string;
+      revisionReason: string;
+    }
+) &
+  (
+    | {
+        supersedes?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) &
+  (
+    | {
+        revisionReason?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) &
+  (
+    | {
+        reservationRequest?: never;
+      }
+    | {
+        reservation: Reservation;
+      }
+  ) &
+  (
+    | {
+        reservation?: never;
+      }
+    | {
+        reservationRequest: ReservationRequest;
+      }
+  ) & {
+    id: string;
+    type: "RegistrationResult";
+    issuer: string;
+    issuedAt: string;
+    activityId: string;
+    proof: RecordProof;
+    objectId: string;
+    status: "accepted" | "accepted_with_conditions" | "rejected";
+    revisionOf?: string;
+    supersedes?: string;
+    revisionReason?: string;
+    reservationRequest?: ReservationRequest;
+    reservation?: Reservation;
+    [k: string]: unknown;
+  };
+export type BoundEvidenceManifest = EvidenceManifest & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type EvidenceManifest = (
+  | {
+      revisionOf?: never;
+    }
+  | {
+      supersedes: string;
+      revisionReason: string;
+    }
+) &
+  (
+    | {
+        supersedes?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) &
+  (
+    | {
+        revisionReason?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) & {
+    id: string;
+    type: "EvidenceManifest";
+    issuer: string;
+    issuedAt: string;
+    activityId: string;
+    proof: RecordProof;
+    registration: Reference;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    temporal: {
+      start: string;
+      end: string;
+    };
+    /**
+     * @minItems 1
+     */
+    assets: AssetReference[];
+    /**
+     * @minItems 0
+     */
+    limitations: string[];
+    revisionOf?: string;
+    supersedes?: string;
+    revisionReason?: string;
+    [k: string]: unknown;
+  };
+export type BoundClaim = Claim & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type Claim = (
+  | {
+      revisionOf?: never;
+    }
+  | {
+      supersedes: string;
+      revisionReason: string;
+    }
+) &
+  (
+    | {
+        supersedes?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) &
+  (
+    | {
+        revisionReason?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) & {
+    id: string;
+    /**
+     * @minItems 1
+     */
+    type: string[];
+    issuer: string;
+    issuedAt: string;
+    activityId: string;
+    proof: RecordProof;
+    subject: {
+      type: string;
+      /**
+       * @minItems 1
+       */
+      ids: string[];
+    };
+    temporal: {
+      start: string;
+      end: string;
+    };
+    methodologyReference: {
+      id: string;
+      version: string;
+    };
+    statement: {
+      predicate: string;
+      object: {
+        [k: string]: unknown;
+      };
+    };
+    /**
+     * @minItems 1
+     */
+    evidence: Reference[];
+    /**
+     * @minItems 0
+     */
+    limitations: string[];
+    revisionOf?: string;
+    supersedes?: string;
+    revisionReason?: string;
+    [k: string]: unknown;
+  };
+export type BoundVerificationResult = VerificationResult & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type VerificationResult = (
+  | {
+      revisionOf?: never;
+    }
+  | {
+      supersedes: string;
+      revisionReason: string;
+    }
+) &
+  (
+    | {
+        supersedes?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) &
+  (
+    | {
+        revisionReason?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) & {
+    id: string;
+    type: "VerificationResult";
+    issuer: string;
+    issuedAt: string;
+    activityId: string;
+    proof: RecordProof;
+    claim: Reference;
+    procedure: string;
+    /**
+     * @minItems 1
+     */
+    independentOf: string[];
+    /**
+     * @minItems 1
+     */
+    verificationScope: string[];
+    outcome: "verified" | "verified_with_qualifications" | "changes_requested" | "rejected" | "unable_to_verify";
+    /**
+     * @minItems 0
+     */
+    findings: {
+      code: string;
+      message: string;
+      severity: "information" | "qualification" | "error";
+      pointer?: string;
+    }[];
+    revisionOf?: string;
+    supersedes?: string;
+    revisionReason?: string;
+    [k: string]: unknown;
+  };
+export type BoundAttestation = Attestation & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type Attestation = (
+  | {
+      revisionOf?: never;
+    }
+  | {
+      supersedes: string;
+      revisionReason: string;
+    }
+) &
+  (
+    | {
+        supersedes?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) &
+  (
+    | {
+        revisionReason?: never;
+      }
+    | {
+        revisionOf: string;
+      }
+  ) & {
+    id: string;
+    type: "Attestation";
+    issuer: string;
+    issuedAt: string;
+    activityId: string;
+    proof: RecordProof;
+    claim: Reference;
+    verificationResult: Reference;
+    decision: "endorsed" | "endorsed_with_qualifications" | "declined";
+    scope: string;
+    revisionOf?: string;
+    supersedes?: string;
+    revisionReason?: string;
+    [k: string]: unknown;
+  };
+export type AssuranceRecord =
+  | (Activity & {
+      basis?: never;
+      evidence?: never;
+      limitations?: never;
+      methodologyReference?: never;
+      revisionOf?: never;
+      revisionReason?: never;
+      statement?: never;
+      subject?: never;
+      supersedes?: never;
+      temporal?: never;
+    })
+  | (Participation & {
+      basis?: never;
+      evidence?: never;
+      limitations?: never;
+      methodologyReference?: never;
+      revisionOf?: never;
+      revisionReason?: never;
+      statement?: never;
+      supersedes?: never;
+      temporal?: never;
+    })
+  | BoundRegistrationResult
+  | BoundEvidenceManifest
+  | BoundClaim
+  | (DeveloperDeclaration & {
+      activityId?: never;
+      basis?: never;
+      evidence?: never;
+      limitations?: never;
+      methodologyReference?: never;
+      revisionOf?: never;
+      revisionReason?: never;
+      subject?: never;
+      supersedes?: never;
+      temporal?: never;
+    })
+  | BoundVerificationResult
+  | BoundAttestation;
 
 export interface NetworkWire {
+  CallbackEndpoints: CallbackEndpoints;
   Endpoint: Endpoint;
   NetworkConfig: NetworkConfig;
   Credential: Credential;
@@ -19,6 +359,46 @@ export interface NetworkWire {
   ClaimScope: ClaimScope;
   ReservationRequest: ReservationRequest;
   Reservation: Reservation;
+  Activity: Activity;
+  Participation: Participation;
+  BoundRegistrationResult: BoundRegistrationResult;
+  BoundEvidenceManifest: BoundEvidenceManifest;
+  BoundClaim: BoundClaim;
+  BoundVerificationResult: BoundVerificationResult;
+  BoundAttestation: BoundAttestation;
+  AssuranceRecord: AssuranceRecord;
+  BundleEntry: BundleEntry;
+  AssuranceBundle: AssuranceBundle;
+}
+/**
+ * Exact authorised callback URLs per advertised action. First is default. Omitted actions use baseUrl plus /on_{verb}.
+ */
+export interface CallbackEndpoints {
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  on_register?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  on_monitor?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  on_report?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  on_verify?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  on_attest?: string[];
 }
 export interface Endpoint {
   partyId: string;
@@ -52,8 +432,20 @@ export interface Endpoint {
    * @minItems 1
    * @maxItems 64
    */
-  profiles: "core"[];
+  profiles: ("core" | "assurance-v1")[];
   tlsFingerprint?: string;
+  /**
+   * @minItems 1
+   * @maxItems 64
+   */
+  bundleModes?: ("embedded" | "hybrid" | "referenced")[];
+  callbackEndpoints?: CallbackEndpoints;
+  /**
+   * Optional server leaf pins for separate callback origins. Otherwise the participant pin applies.
+   */
+  callbackTlsFingerprints?: {
+    [k: string]: string;
+  };
 }
 export interface NetworkConfig {
   release: "0.3.0";
@@ -222,4 +614,98 @@ export interface Reservation {
   requestDigest: string;
   decision: "reserved" | "conflict" | "active" | "released" | "inactive";
   proof: RecordProof;
+}
+export interface Activity {
+  id: string;
+  issuer: string;
+  issuedAt: string;
+  activityId: string;
+  periodId: MessageId;
+  proof: RecordProof;
+  type: "Activity";
+  name: string;
+  scope: {
+    namespace: string;
+    /**
+     * @minItems 1
+     * @maxItems 128
+     */
+    subjects: string[];
+    /**
+     * @minItems 1
+     * @maxItems 128
+     */
+    profiles: string[];
+    start: string;
+    end: string;
+  };
+  /**
+   * @minItems 1
+   * @maxItems 128
+   */
+  controllers: string[];
+}
+export interface Participation {
+  id: string;
+  issuer: string;
+  issuedAt: string;
+  activityId: string;
+  periodId: MessageId;
+  proof: RecordProof;
+  type: "Participation";
+  subject: string;
+  activity: Reference;
+  expiresAt: string;
+}
+export interface Reference {
+  id: string;
+  digest: string;
+}
+export interface AssetReference {
+  id: string;
+  name: string;
+  mediaType: string;
+  custodian: string;
+  sizeBytes: number;
+  digest: string;
+  accessService: (string & {}) | "/evidence/access-grants";
+  /**
+   * @minItems 1
+   */
+  roles?: string[];
+  license?: string;
+  accessPolicy?: string;
+}
+export interface DeveloperDeclaration {
+  id: string;
+  type: "DeveloperDeclaration";
+  issuer: string;
+  periodId: string;
+  report: Reference;
+  issuedAt: string;
+  statement: string;
+  proof: RecordProof;
+}
+export interface BundleEntry {
+  kind:
+    | "Activity"
+    | "Participation"
+    | "RegistrationResult"
+    | "EvidenceManifest"
+    | "Claim"
+    | "DeveloperDeclaration"
+    | "VerificationResult"
+    | "Attestation";
+  issuer: string;
+  reference: Reference;
+  record?: AssuranceRecord;
+}
+export interface AssuranceBundle {
+  type: "AssuranceBundle";
+  mode: "embedded" | "hybrid" | "referenced";
+  /**
+   * @minItems 2
+   * @maxItems 135
+   */
+  entries: BundleEntry[];
 }

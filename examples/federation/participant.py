@@ -48,6 +48,7 @@ class Participant:
         self.directory.discover(self.party, self.network.capabilities(self.signer))
         self.store = Store(home / "mail.sqlite", self.directory)
         self.exchange = Exchange(self.store, self.signer)
+        self.resources = {}
 
     def call(self, party, path, doc=None):
         status, result = https_call(
@@ -56,7 +57,7 @@ class Participant:
         require(status == 200, "INVALID_CONTEXT")
         return result
 
-    def approve(self, packet):
+    def approve(self, packet, *, decision_only=False):
         c = packet["context"]
         require(
             c["action"] == "register" and len(packet["message"]["registrations"]) == 1
@@ -96,6 +97,13 @@ class Participant:
             )
             current = self.call(coordinator, "/scope/reservations", confirm)
             require(current["decision"] == "active", "CONFLICTING_REVISION")
+        if decision_only:
+            return {
+                "objectId": obj["id"],
+                "status": "accepted" if accepted else "rejected",
+                "reservationRequest": q,
+                "reservation": result,
+            }
         record = sdk.sign(
             {
                 "type": "RegistrationResult",
@@ -160,6 +168,7 @@ class Participant:
                         body,
                         self.headers.get("Content-Type"),
                         self.headers.get("Idempotency-Key"),
+                        **participant.resources,
                     )
                 except (sdk.ProtocolError, ValueError):
                     return self.send_error(401)

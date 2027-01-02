@@ -554,8 +554,74 @@ export type SubjectAuthorisation = (
     revisionReason?: string;
     [k: string]: unknown;
   };
-export type Register = CoreRegister | PilotRegister | RegistryRegister;
-export type OnRegister = CoreOnRegister | PilotOnRegister | RegistryOnRegister;
+export type Register = CoreRegister | PilotRegister | RegistryRegister | AssuranceRegister;
+export type AssuranceRecord =
+  | (Activity & {
+      basis?: never;
+      evidence?: never;
+      limitations?: never;
+      methodologyReference?: never;
+      revisionOf?: never;
+      revisionReason?: never;
+      statement?: never;
+      subject?: never;
+      supersedes?: never;
+      temporal?: never;
+    })
+  | (Participation & {
+      basis?: never;
+      evidence?: never;
+      limitations?: never;
+      methodologyReference?: never;
+      revisionOf?: never;
+      revisionReason?: never;
+      statement?: never;
+      supersedes?: never;
+      temporal?: never;
+    })
+  | BoundRegistrationResult
+  | BoundEvidenceManifest
+  | BoundClaim
+  | (DeveloperDeclaration & {
+      activityId?: never;
+      basis?: never;
+      evidence?: never;
+      limitations?: never;
+      methodologyReference?: never;
+      revisionOf?: never;
+      revisionReason?: never;
+      subject?: never;
+      supersedes?: never;
+      temporal?: never;
+    })
+  | BoundVerificationResult
+  | BoundAttestation;
+export type BoundRegistrationResult = RegistrationResult & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type BoundEvidenceManifest = EvidenceManifest & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type BoundClaim = Claim & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type BoundVerificationResult = VerificationResult & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type BoundAttestation = Attestation & {
+  periodId: MessageId;
+  basis: string;
+  [k: string]: unknown;
+};
+export type OnRegister = CoreOnRegister | PilotOnRegister | RegistryOnRegister | AssuranceOnRegister;
 export type RegistryDecision = {
   action: "register";
   periodId: string;
@@ -672,14 +738,14 @@ export type RegistryDecision = {
         [k: string]: unknown;
       })
 );
-export type Monitor = CoreMonitor | PilotMonitor;
-export type OnMonitor = CoreOnMonitor | PilotOnMonitor;
-export type Report = CoreReport | PilotReport;
-export type OnReport = CoreOnReport | PilotOnReport;
-export type Verify = CoreVerify | PilotVerify;
-export type OnVerify = CoreOnVerify | PilotOnVerify;
-export type Attest = CoreAttest | PilotAttest;
-export type OnAttest = CoreOnAttest | PilotOnAttest;
+export type Monitor = CoreMonitor | PilotMonitor | AssuranceMonitor;
+export type OnMonitor = CoreOnMonitor | PilotOnMonitor | AssuranceOnMonitor;
+export type Report = CoreReport | PilotReport | AssuranceReport;
+export type OnReport = CoreOnReport | PilotOnReport | AssuranceOnReport;
+export type Verify = CoreVerify | PilotVerify | AssuranceVerify;
+export type OnVerify = CoreOnVerify | PilotOnVerify | AssuranceOnVerify;
+export type Attest = CoreAttest | PilotAttest | AssuranceAttest;
+export type OnAttest = CoreOnAttest | PilotOnAttest | AssuranceOnAttest;
 export type Envelope =
   Register | OnRegister | Monitor | OnMonitor | Report | OnReport | Verify | OnVerify | Attest | OnAttest;
 
@@ -747,6 +813,26 @@ export interface Wire {
   RegistryDecision: RegistryDecision;
   Registry_register: RegistryRegister;
   Registry_on_register: RegistryOnRegister;
+  Activity: Activity;
+  Participation: Participation;
+  BoundRegistrationResult: BoundRegistrationResult;
+  BoundEvidenceManifest: BoundEvidenceManifest;
+  BoundClaim: BoundClaim;
+  BoundVerificationResult: BoundVerificationResult;
+  BoundAttestation: BoundAttestation;
+  AssuranceRecord: AssuranceRecord;
+  BundleEntry: BundleEntry;
+  AssuranceBundle: AssuranceBundle;
+  Assurance_register: AssuranceRegister;
+  Assurance_on_register: AssuranceOnRegister;
+  Assurance_monitor: AssuranceMonitor;
+  Assurance_on_monitor: AssuranceOnMonitor;
+  Assurance_report: AssuranceReport;
+  Assurance_on_report: AssuranceOnReport;
+  Assurance_verify: AssuranceVerify;
+  Assurance_on_verify: AssuranceOnVerify;
+  Assurance_attest: AssuranceAttest;
+  Assurance_on_attest: AssuranceOnAttest;
 }
 export interface Reference {
   id: string;
@@ -1108,6 +1194,114 @@ export interface RegistryRegister {
   };
   proof: EnvelopeProof;
 }
+export interface AssuranceRegister {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "register";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    callbackUri: string;
+  };
+  message: {
+    /**
+     * @minItems 1
+     * @maxItems 1
+     */
+    registrations: {
+      kind: string;
+      object: {
+        id: string;
+        [k: string]: unknown;
+      };
+    }[];
+    assurance: AssuranceBundle;
+  };
+  proof: EnvelopeProof;
+}
+export interface AssuranceBundle {
+  type: "AssuranceBundle";
+  mode: "embedded" | "hybrid" | "referenced";
+  /**
+   * @minItems 2
+   * @maxItems 135
+   */
+  entries: BundleEntry[];
+}
+export interface BundleEntry {
+  kind:
+    | "Activity"
+    | "Participation"
+    | "RegistrationResult"
+    | "EvidenceManifest"
+    | "Claim"
+    | "DeveloperDeclaration"
+    | "VerificationResult"
+    | "Attestation";
+  issuer: string;
+  reference: Reference;
+  record?: AssuranceRecord;
+}
+export interface Activity {
+  id: string;
+  issuer: string;
+  issuedAt: string;
+  activityId: string;
+  periodId: MessageId;
+  proof: RecordProof;
+  type: "Activity";
+  name: string;
+  scope: {
+    namespace: string;
+    /**
+     * @minItems 1
+     * @maxItems 128
+     */
+    subjects: string[];
+    /**
+     * @minItems 1
+     * @maxItems 128
+     */
+    profiles: string[];
+    start: string;
+    end: string;
+  };
+  /**
+   * @minItems 1
+   * @maxItems 128
+   */
+  controllers: string[];
+}
+export interface Participation {
+  id: string;
+  issuer: string;
+  issuedAt: string;
+  activityId: string;
+  periodId: MessageId;
+  proof: RecordProof;
+  type: "Participation";
+  subject: string;
+  activity: Reference;
+  expiresAt: string;
+}
 export interface CoreOnRegister {
   context: {
     protocol: "org.open-dmrv";
@@ -1325,6 +1519,50 @@ export interface RegistryPolicy {
   proof: RecordProof;
   [k: string]: unknown;
 }
+export interface AssuranceOnRegister {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "on_register";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    correlationId: string;
+  };
+  message:
+    | {
+        status: "completed";
+        completedAt: string;
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        registrationResults: BoundRegistrationResult[];
+      }
+    | {
+        status: "failed";
+        completedAt: string;
+        error: Error;
+      };
+  proof: EnvelopeProof;
+}
 export interface CoreMonitor {
   context: {
     protocol: "org.open-dmrv";
@@ -1416,6 +1654,52 @@ export interface PilotMonitor {
   };
   proof: EnvelopeProof;
 }
+export interface AssuranceMonitor {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "monitor";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    callbackUri: string;
+  };
+  message: {
+    registration: Reference;
+    observationRequest: {
+      /**
+       * @minItems 1
+       */
+      phenomena: string[];
+      temporal: {
+        start: string;
+        end: string;
+      };
+      spatial: {
+        [k: string]: unknown;
+      };
+    };
+    assurance: AssuranceBundle;
+  };
+  proof: EnvelopeProof;
+}
 export interface CoreOnMonitor {
   context: {
     protocol: "org.open-dmrv";
@@ -1488,6 +1772,46 @@ export interface PilotOnMonitor {
         status: "completed";
         completedAt: string;
         evidenceManifest: PilotManifest;
+      }
+    | {
+        status: "failed";
+        completedAt: string;
+        error: Error;
+      };
+  proof: EnvelopeProof;
+}
+export interface AssuranceOnMonitor {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "on_monitor";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    correlationId: string;
+  };
+  message:
+    | {
+        status: "completed";
+        completedAt: string;
+        evidenceManifest: BoundEvidenceManifest;
       }
     | {
         status: "failed";
@@ -1589,6 +1913,53 @@ export interface PilotReport {
   };
   proof: EnvelopeProof;
 }
+export interface AssuranceReport {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "report";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    callbackUri: string;
+  };
+  message: {
+    /**
+     * @minItems 1
+     */
+    evidence: Reference[];
+    /**
+     * @minItems 1
+     */
+    methodologies: {
+      id: string;
+      version: string;
+    }[];
+    /**
+     * @minItems 1
+     */
+    claimTypes: string[];
+    assurance: AssuranceBundle;
+  };
+  proof: EnvelopeProof;
+}
 export interface CoreOnReport {
   context: {
     protocol: "org.open-dmrv";
@@ -1669,6 +2040,46 @@ export interface PilotOnReport {
       };
   proof: EnvelopeProof;
 }
+export interface AssuranceOnReport {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "on_report";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    correlationId: string;
+  };
+  message:
+    | {
+        status: "completed";
+        completedAt: string;
+        claim: BoundClaim;
+      }
+    | {
+        status: "failed";
+        completedAt: string;
+        error: Error;
+      };
+  proof: EnvelopeProof;
+}
 export interface CoreVerify {
   context: {
     protocol: "org.open-dmrv";
@@ -1736,6 +2147,43 @@ export interface PilotVerify {
     report: Reference;
     declaration: DeveloperDeclaration;
     period: PilotPeriod;
+  };
+  proof: EnvelopeProof;
+}
+export interface AssuranceVerify {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "verify";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    callbackUri: string;
+  };
+  message: {
+    claim: Reference;
+    /**
+     * @minItems 1
+     */
+    verificationScope: string[];
+    assurance: AssuranceBundle;
   };
   proof: EnvelopeProof;
 }
@@ -1819,6 +2267,46 @@ export interface PilotOnVerify {
       };
   proof: EnvelopeProof;
 }
+export interface AssuranceOnVerify {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "on_verify";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    correlationId: string;
+  };
+  message:
+    | {
+        status: "completed";
+        completedAt: string;
+        verificationResult: BoundVerificationResult;
+      }
+    | {
+        status: "failed";
+        completedAt: string;
+        error: Error;
+      };
+  proof: EnvelopeProof;
+}
 export interface CoreAttest {
   context: {
     protocol: "org.open-dmrv";
@@ -1883,6 +2371,40 @@ export interface PilotAttest {
     report: Reference;
     verificationResult: Reference;
     period: PilotPeriod;
+  };
+  proof: EnvelopeProof;
+}
+export interface AssuranceAttest {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "attest";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    callbackUri: string;
+  };
+  message: {
+    claim: Reference;
+    verificationResult: Reference;
+    assurance: AssuranceBundle;
   };
   proof: EnvelopeProof;
 }
@@ -1958,6 +2480,46 @@ export interface PilotOnAttest {
         status: "completed";
         completedAt: string;
         attestation: PeriodAttestation;
+      }
+    | {
+        status: "failed";
+        completedAt: string;
+        error: Error;
+      };
+  proof: EnvelopeProof;
+}
+export interface AssuranceOnAttest {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "assurance-v1";
+    domain: string;
+    action: "on_attest";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    correlationId: string;
+  };
+  message:
+    | {
+        status: "completed";
+        completedAt: string;
+        attestation: BoundAttestation;
       }
     | {
         status: "failed";

@@ -44,11 +44,29 @@ with tempfile.TemporaryDirectory() as temp:
         for file in ["README.md", "openapi.json", "schema.json", "errors.json"]:
             archive.write(CONTRACT / file, f"v{VERSION}/{file}")
             archive.write(CORE / file, f"v0.1.0/{file}")
-        for file in ["network.example.json", "store.sql", "LAN.md"]:
+        for file in ["network.example.json", "store.sql", "LAN.md", "WORKSPACE.md"]:
             archive.write(CONTRACT / file, f"v{VERSION}/{file}")
         for file in sorted((ROOT / "examples/federation").iterdir()):
-            if file.suffix in {".py", ".mjs", ".json"}:
+            if file.suffix in {".py", ".mjs", ".js", ".html", ".css"} or file.name in {
+                "lan.json",
+                "workspace-lan.json",
+            }:
                 archive.write(file, f"examples/federation/{file.name}")
+        for name in (
+            "README.md",
+            "package.json",
+            "package-lock.json",
+            "requirements.txt",
+            "trial.py",
+            "fastapi_peer.py",
+            "express_peer.mjs",
+        ):
+            relative = f"examples/callbacks/{name}"
+            archive.write(ROOT / relative, relative)
+        archive.write(
+            ROOT / "protocol/profiles/assurance/README.md",
+            "profiles/assurance/README.md",
+        )
         profile = "profiles/oncm-registration"
         for file in ["README.md", "openapi.json", "schema.json"]:
             archive.write(ROOT / "protocol" / profile / file, f"{profile}/{file}")
@@ -58,6 +76,11 @@ with tempfile.TemporaryDirectory() as temp:
 
     # Use only the shipped files and public example keys; no repository imports.
     with zipfile.ZipFile(bundle) as archive:
+        if any(
+            b"-----BEGIN PRIVATE KEY-----" in archive.read(name)
+            for name in archive.namelist()
+        ):
+            raise ValueError("Unexpected private key material in protocol archive")
         archive.extractall(work)
     (work / "package.json").write_text('{"private":true}', encoding="utf-8")
     run(
@@ -107,6 +130,26 @@ assert packet['context']['version']==sdk.VERSION
         cwd=work,
     )
     run(str(python), "examples/federation/trial.py", cwd=work)
+    run(str(python), "examples/federation/full_trial.py", cwd=work)
+    run(
+        "npm",
+        "ci",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        cwd=work / "examples/callbacks",
+    )
+    run(
+        "uv",
+        "pip",
+        "install",
+        "--python",
+        python,
+        "-r",
+        "examples/callbacks/requirements.txt",
+        cwd=work,
+    )
+    run(str(python), "examples/callbacks/trial.py", cwd=work)
     hashes = []
     for source in [bundle, tarball, wheel]:
         shutil.copyfile(source, OUT / source.name)

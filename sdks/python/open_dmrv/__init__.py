@@ -69,10 +69,15 @@ def validate_envelope(packet, action=None):
     ):
         raise ProtocolError("INVALID_CONTEXT", "Wrong action")
     profile = context.get("profile")
-    registration = profile == "oncm-registration" and context["action"] in ("register", "on_register")
-    if profile not in ("core", "oncm-pilot") and not registration:
+    registration = profile == "oncm-registration" and context["action"] in (
+        "register",
+        "on_register",
+    )
+    if profile not in ("core", "oncm-pilot", "assurance-v1") and not registration:
         raise ProtocolError("PROFILE_NOT_SUPPORTED", "Unknown profile")
     prefix = "Registry_" if registration else "Core_" if profile == "core" else "Pilot_"
+    if profile == "assurance-v1":
+        prefix = "Assurance_"
     validate(prefix + context["action"], packet)
     if (
         packet["proof"]["challenge"] != context["messageId"]

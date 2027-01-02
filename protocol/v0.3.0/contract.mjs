@@ -1,5 +1,6 @@
 // Deployment contract over the stable core action binding.
 import { schema, actions, verbs, media, version as wire } from '../v0.1.0/contract.mjs';
+import { assurance, modes } from '../profiles/assurance/contract.mjs';
 
 export const release = '0.3.0';
 const ref = (name) => ({ $ref: `#/$defs/${name}` });
@@ -18,18 +19,41 @@ const obj = (fields, optional = {}) => ({
   properties: { ...fields, ...optional },
   additionalProperties: false,
 });
+const origin = { type: 'string', maxLength: 300, pattern: '^https://[a-z0-9.-]+(:[0-9]{1,5})?$' };
+const callbackUrl = {
+  ...uri,
+  pattern: '^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]+)+$',
+};
 const network = {
+  CallbackEndpoints: {
+    ...obj({}, Object.fromEntries(verbs.map((verb) => [`on_${verb}`, list(callbackUrl, 32)]))),
+    minProperties: 1,
+    description:
+      'Exact authorised callback URLs per advertised action. First is default. Omitted actions use baseUrl plus /on_{verb}.',
+  },
   Endpoint: obj(
     {
       partyId: id,
       agentId: id,
       organizationId: id,
-      baseUrl: { type: 'string', maxLength: 300, pattern: '^https://[a-z0-9.-]+(:[0-9]{1,5})?$' },
+      baseUrl: origin,
       roles: list(role),
       actions: list({ enum: actions }, 10, 0),
-      profiles: list({ const: 'core' }),
+      profiles: list({ enum: ['core', 'assurance-v1'] }),
     },
-    { tlsFingerprint: hash },
+    {
+      tlsFingerprint: hash,
+      bundleModes: list({ enum: modes }),
+      callbackEndpoints: ref('CallbackEndpoints'),
+      callbackTlsFingerprints: {
+        type: 'object',
+        minProperties: 1,
+        maxProperties: 160,
+        propertyNames: origin,
+        additionalProperties: hash,
+        description: 'Optional server leaf pins for separate callback origins. Otherwise the participant pin applies.',
+      },
+    },
   ),
   NetworkConfig: obj({
     release: { const: release },
@@ -120,14 +144,16 @@ const network = {
   }),
 };
 
-export const bundle = {
+const baseBundle = {
   $schema: schema.$schema,
   $id: `urn:open-dmrv:network:${release}`,
   title: 'Open dMRV participant network',
   $ref: '#/$defs/Envelope',
   $defs: { ...structuredClone(schema.$defs), ...network },
 };
-for (const action of actions) bundle.$defs[action] = { oneOf: [ref(`Core_${action}`)] };
+for (const action of actions) baseBundle.$defs[action] = { oneOf: [ref(`Core_${action}`)] };
+for (const verb of verbs) baseBundle.$defs[`Core_${verb}`].properties.context.properties.callbackUri = callbackUrl;
+export const bundle = assurance(baseBundle);
 bundle.$defs.Capabilities.properties.baseUrl = network.Endpoint.properties.baseUrl;
 Object.assign(bundle.$defs.RegistrationResult.properties, {
   reservationRequest: ref('ReservationRequest'),
@@ -139,6 +165,17 @@ bundle.$defs.RegistrationResult.dependentRequired.reservation = ['reservationReq
 export function networkApi(api) {
   const schemas = JSON.parse(JSON.stringify(bundle.$defs).replaceAll('#/$defs/', '#/components/schemas/'));
   const paths = structuredClone(api.paths);
+  for (const verb of verbs) {
+    paths[`/${verb}`].post.description =
+      'The signed context.callbackUri selects the exact permitted result URL for this request. See CallbackEndpoints.';
+    paths[`/on_${verb}`].post.description =
+      `Default path. POST the signed on_${verb} envelope to the original request's authorised context.callbackUri, preserving this operation's action, headers and response contract.`;
+    paths[`/${verb}`].post.callbacks = {
+      [`on_${verb}`]: {
+        '{$request.body#/context/callbackUri}': { $ref: `#/paths/~1on_${verb}` },
+      },
+    };
+  }
   const body = (name) => ({ content: { 'application/json': { schema: { $ref: `#/components/schemas/${name}` } } } });
   function post(path, input, status, output) {
     const responses = structuredClone(api.paths['/evidence/access-grants'].post.responses);
@@ -157,6 +194,10 @@ export function networkApi(api) {
   post('/evidence/access-grants', 'EvidenceRequest', 201, 'EvidenceGrant');
   post('/evidence/read', 'EvidenceGrant', 200, 'bytes');
   post('/scope/reservations', 'ReservationRequest', 200, 'Reservation');
+  post('/participation/invitations', 'Activity', 200, 'Activity');
+  post('/participation/decisions', 'Participation', 200, 'Participation');
+  post('/participation/disclosures', 'EvidenceRequest', 200, 'EvidenceRequest');
+  paths['/participation/disclosures'].post.operationId = 'requestControllerConsent';
   return {
     ...api,
     paths,
