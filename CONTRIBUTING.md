@@ -13,6 +13,7 @@ pnpm typecheck
 pnpm test
 pnpm test:python
 pnpm interop
+pnpm federation
 pnpm package
 pnpm --dir example-app install --frozen-lockfile
 pnpm --dir example-app test
@@ -32,6 +33,6 @@ pnpm --dir example-app build
 
 ## Release checks
 
-`pnpm package` builds an npm tarball, Python wheel and SDK-independent ZIP, then installs both packages in temporary environments. Each installation verifies an example from the extracted ZIP. Check `dist/0.1.0/SHA256SUMS` before distributing the artifacts. The checksums detect file changes; they need a trusted distribution channel. The [CI workflow](.github/workflows/verify.yml) uploads these files after the checks succeed and never publishes to a package registry.
+`pnpm package` builds an npm tarball, Python wheel and SDK-independent ZIP, then installs both packages in temporary environments. Each installation verifies an example from the extracted ZIP. The installed packages also run the mutual TLS federation trial. Edit `protocol/v0.3.0/contract.mjs` and `store.sql` for the optional network binding. Check `dist/0.3.0/SHA256SUMS` before distributing the artifacts. The checksums detect file changes; they need a trusted distribution channel. The [CI workflow](.github/workflows/verify.yml) uploads these files after the checks succeed and never publishes to a package registry.
 
 The 0.1.0 milestone is a testable contract. Field evidence and monitoring lifecycle work belong to v0.2, participant autonomy and trust management to v0.3, and external conformance trials to v0.4. Treat scientific validation, institutional approval and production deployment as separate decisions.

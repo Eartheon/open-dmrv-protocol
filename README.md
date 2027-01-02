@@ -2,7 +2,9 @@
 
 > A compact actor-and-action protocol for monitoring, reporting, verification and attestation.
 
-**Status:** [v0.1.0 implementer candidate](protocol/v0.1.0/README.md) · [original discussion draft](specification.md)
+**Status:** [v0.3.0 federation candidate](protocol/v0.3.0/README.md) · [v0.1.0 core wire contract](protocol/v0.1.0/README.md) · [original discussion draft](specification.md)
+
+**Try federation:** [Run a private HTTPS LAN lab](protocol/v0.3.0/LAN.md) · [Network OpenAPI 3.1](protocol/v0.3.0/openapi.json) · [Network JSON Schema](protocol/v0.3.0/schema.json). The v0.3 SDKs and independent participant examples use the `core` profile. The Next.js pilot retains its local sandbox profiles.
 
 **In development:** [v0.2 reference application](example-app/README.md#v02-pilot-exercises) — [signed registration decisions](protocol/profiles/oncm-registration/README.md), independent registry policies, cross-registry overlap checks, seeded synthetic scenarios, separately signed field, laboratory and satellite evidence, corrective actions and signed status. The five actions and SDK wire version remain 0.1.0.
 
@@ -27,10 +29,11 @@ From this repository root with Node 24, pnpm 11.1.2, Python 3.12 and [uv](https:
 ```sh
 pnpm install --frozen-lockfile
 pnpm interop
+pnpm federation
 pnpm package
 ```
 
-`pnpm interop` runs a short `core` registration over loopback HTTP with a Node implementer and a Python registrar. It generates fresh keys and verifies both receipts and the signed callback. `pnpm package` builds and tests local distributions under `dist/0.1.0/`: an npm tarball, a Python wheel, a standalone protocol ZIP and SHA-256 checksums. No publication credentials are required. The [local pilot](example-app/README.md) uses `oncm-registration` for registration, `oncm-pilot` for the other actions and its own install step.
+`pnpm interop` runs a short `core` registration over loopback HTTP. `pnpm federation` uses mutual TLS, two implementors, two registries and a land coordinator with isolated data. `pnpm package` builds and tests local distributions under `dist/0.3.0/`: an npm tarball, a Python wheel, a standalone protocol ZIP and SHA-256 checksums. No publication credentials are required. The [local pilot](example-app/README.md) uses `oncm-registration` for registration, `oncm-pilot` for the other actions and its own install step.
 
 ## The five-action protocol
 

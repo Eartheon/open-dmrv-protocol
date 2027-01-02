@@ -1,0 +1,14 @@
+{
+  "release": "0.3.0",
+  "version": "0.1.0",
+  "mediaType": "application/vnd.open-dmrv+json;version=0.1.0",
+  "domain": "agriculture",
+  "proofDomain": "dmrv-lab.example",
+  "authorities": [{"namespace":"land","coordinator":"land"}],
+  "participants": [
+    {"partyId":"implementer","agentId":"farm-api","organizationId":"farm","baseUrl":"https://192.168.50.11:8443","roles":["implement"],"actions":["on_register","on_verify"],"profiles":["core"]},
+    {"partyId":"registry","agentId":"registry-api","organizationId":"domestic","baseUrl":"https://192.168.50.12:8443","roles":["register"],"actions":["register"],"profiles":["core"]},
+    {"partyId":"assurance","agentId":"assurance-api","organizationId":"auditor","baseUrl":"https://192.168.50.13:8443","roles":["verify"],"actions":["verify"],"profiles":["core"]},
+    {"partyId":"land","agentId":"land-api","organizationId":"land-office","baseUrl":"https://192.168.50.12:8444","roles":["coordinator"],"actions":[],"profiles":["core"]}
+  ]
+}

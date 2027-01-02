@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = json.loads((ROOT / "sdks/typescript/package.json").read_bytes())["version"]
 CONTRACT = ROOT / "protocol" / f"v{VERSION}"
+CORE = ROOT / "protocol/v0.1.0"
 OUT = ROOT / "dist" / VERSION
 OUT.mkdir(exist_ok=True, parents=True)
 
@@ -41,13 +42,19 @@ with tempfile.TemporaryDirectory() as temp:
     with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(ROOT / "LICENSE", "LICENSE")
         for file in ["README.md", "openapi.json", "schema.json", "errors.json"]:
-            archive.write(CONTRACT / file, file)
+            archive.write(CONTRACT / file, f"v{VERSION}/{file}")
+            archive.write(CORE / file, f"v0.1.0/{file}")
+        for file in ["network.example.json", "store.sql", "LAN.md"]:
+            archive.write(CONTRACT / file, f"v{VERSION}/{file}")
+        for file in sorted((ROOT / "examples/federation").iterdir()):
+            if file.suffix in {".py", ".mjs", ".json"}:
+                archive.write(file, f"examples/federation/{file.name}")
         profile = "profiles/oncm-registration"
         for file in ["README.md", "openapi.json", "schema.json"]:
             archive.write(ROOT / "protocol" / profile / file, f"{profile}/{file}")
-        for file in sorted((CONTRACT / "examples").iterdir()):
+        for file in sorted((CORE / "examples").iterdir()):
             if file.suffix in {".json", ".csv"}:
-                archive.write(file, f"examples/{file.name}")
+                archive.write(file, f"v0.1.0/examples/{file.name}")
 
     # Use only the shipped files and public example keys; no repository imports.
     with zipfile.ZipFile(bundle) as archive:
@@ -68,8 +75,10 @@ with tempfile.TemporaryDirectory() as temp:
         "-e",
         """
         import {verifyEnvelope,version} from '@open-dmrv/sdk';
+        import {Network,release} from '@open-dmrv/sdk/network';
         import {readFileSync} from 'node:fs';
-        const load=name=>JSON.parse(readFileSync(`examples/${name}.json`));
+        new Network(JSON.parse(readFileSync(`v${release}/network.example.json`)),'registry');
+        const load=name=>JSON.parse(readFileSync(`v0.1.0/examples/${name}.json`));
         const {context}=verifyEnvelope(load('on_verify'),load('trust').verify,'on_verify');
         if(context.version!==version)throw Error('Package version mismatch');
         """,
@@ -86,8 +95,10 @@ with tempfile.TemporaryDirectory() as temp:
 import json
 from pathlib import Path
 import open_dmrv as sdk
+from open_dmrv.network import Network, RELEASE
+Network(json.loads(Path(f'v{RELEASE}/network.example.json').read_bytes()),'registry')
 def load(name):
-    return json.loads(Path(f'examples/{name}.json').read_bytes())
+    return json.loads(Path(f'v0.1.0/examples/{name}.json').read_bytes())
 t=load('trust')['verify']
 trust=dict(public_key=t['publicKey'],verification_method=t['verificationMethod'],domain=t['domain'])
 packet=sdk.verify_envelope(load('on_verify'),trust,'on_verify')
@@ -95,6 +106,7 @@ assert packet['context']['version']==sdk.VERSION
 """,
         cwd=work,
     )
+    run(str(python), "examples/federation/trial.py", cwd=work)
     hashes = []
     for source in [bundle, tarball, wheel]:
         shutil.copyfile(source, OUT / source.name)

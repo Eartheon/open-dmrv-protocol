@@ -1,14 +1,16 @@
 {
   "name": "@open-dmrv/sdk",
-  "version": "0.1.0",
-  "description": "Open dMRV v0.1 wire validation, signing and HTTP client for Node.js",
+  "version": "0.3.0",
+  "description": "Open dMRV core wire validation, signing, federation and delivery for Node.js",
   "license": "MIT",
   "type": "module",
   "exports": {
     ".": { "types": "./index.d.ts", "import": "./index.js" },
-    "./schema.json": "./schema.json"
+    "./schema.json": "./schema.json",
+    "./network": { "types": "./network.d.ts", "import": "./network.js" },
+    "./network.json": "./network.json"
   },
-  "files": ["index.js", "proof.js", "index.d.ts", "wire.d.ts", "schema.json", "LICENSE"],
+  "files": ["*.js", "*.d.ts", "*.json", "store.sql", "LICENSE"],
   "engines": { "node": ">=22.12.0" },
   "dependencies": {
     "ajv": "^8.18.0",

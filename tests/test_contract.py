@@ -25,6 +25,11 @@ def trust(role):
 
 
 class Contract(unittest.TestCase):
+    def test_network_contract(self):
+        network=ROOT.parent/"v0.3.0"
+        Draft202012Validator.check_schema(json.loads((network/"schema.json").read_bytes()))
+        validate_openapi(json.loads((network/"openapi.json").read_bytes()))
+
     def test_published_contract(self):
         Draft202012Validator.check_schema(
             json.loads((ROOT / "schema.json").read_bytes())

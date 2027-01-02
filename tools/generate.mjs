@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { compile } from 'json-schema-to-typescript';
 import { version, schema, actions, media, errors, resources } from '../protocol/v0.1.0/contract.mjs';
 import { withRegistration } from '../protocol/profiles/oncm-registration/contract.mjs';
+import { bundle, networkApi, release } from '../protocol/v0.3.0/contract.mjs';
 
 const directory = `protocol/v${version}`;
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
@@ -98,6 +99,30 @@ function emit(file, value) {
 emit(`${directory}/schema.json`, schema);
 emit(`${directory}/openapi.json`, api);
 emit(`${directory}/errors.json`, errors);
+emit(`protocol/v${release}/schema.json`, bundle);
+emit(`protocol/v${release}/openapi.json`, networkApi(api));
+emit(`protocol/v${release}/errors.json`, errors);
+for (const sdk of ['sdks/typescript', 'sdks/python/open_dmrv']) {
+  emit(`${sdk}/network.json`, bundle);
+  emit(`${sdk}/errors.json`, errors);
+  emit(`${sdk}/store.sql`, readFileSync(`protocol/v${release}/store.sql`, 'utf8').replaceAll('\r\n', '\n'));
+}
+const networkDefs = JSON.parse(JSON.stringify(bundle.$defs).replaceAll('#/$defs/', '#/definitions/'));
+const networkNames = Object.keys(networkDefs).filter((k) => !(k in schema.$defs));
+emit(
+  'sdks/typescript/network-wire.d.ts',
+  await compile(
+    {
+      type: 'object',
+      additionalProperties: false,
+      definitions: networkDefs,
+      required: networkNames,
+      properties: Object.fromEntries(networkNames.map((k) => [k, { $ref: `#/definitions/${k}` }])),
+    },
+    'NetworkWire',
+    { ignoreMinAndMaxItems: true },
+  ),
+);
 const extended = withRegistration(schema);
 const profileDir = 'protocol/profiles/oncm-registration';
 emit(`${profileDir}/schema.json`, extended);
@@ -124,7 +149,7 @@ for (const sdk of ['sdks/typescript', 'sdks/python/open_dmrv']) {
 for (const sdk of ['sdks/typescript', 'sdks/python']) {
   emit(`${sdk}/LICENSE`, readFileSync('LICENSE', 'utf8').replaceAll('\r\n', '\n'));
   if (
-    !readFileSync(sdk + (sdk.endsWith('python') ? '/pyproject.toml' : '/package.json'), 'utf8').includes(`"${version}"`)
+    !readFileSync(sdk + (sdk.endsWith('python') ? '/pyproject.toml' : '/package.json'), 'utf8').includes(`"${release}"`)
   )
     throw Error('SDK version drift');
 }

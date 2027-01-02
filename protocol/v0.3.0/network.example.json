@@ -1,0 +1,19 @@
+{
+  "release": "0.3.0",
+  "version": "0.1.0",
+  "mediaType": "application/vnd.open-dmrv+json;version=0.1.0",
+  "domain": "agriculture",
+  "proofDomain": "network.example",
+  "authorities": [{"namespace":"land","coordinator":"land"}],
+  "participants": [
+    {"partyId":"implementer","agentId":"implementer-api","organizationId":"farm-group","baseUrl":"https://implementer.example","roles":["implement"],"actions":["on_register","on_monitor","on_report","on_verify","on_attest"],"profiles":["core"]},
+    {"partyId":"second","agentId":"second-api","organizationId":"second-group","baseUrl":"https://second.example","roles":["implement"],"actions":["on_register","on_verify"],"profiles":["core"]},
+    {"partyId":"registry","agentId":"registry-api","organizationId":"domestic","baseUrl":"https://registry.example","roles":["register"],"actions":["register"],"profiles":["core"]},
+    {"partyId":"alternate","agentId":"alternate-api","organizationId":"voluntary","baseUrl":"https://alternate.example","roles":["register"],"actions":["register"],"profiles":["core"]},
+    {"partyId":"field","agentId":"field-api","organizationId":"monitoring","baseUrl":"https://field.example","roles":["monitor","report","custodian"],"actions":["monitor","report"],"profiles":["core"]},
+    {"partyId":"assurance","agentId":"assurance-api","organizationId":"auditor","baseUrl":"https://assurance.example","roles":["verify"],"actions":["verify"],"profiles":["core"]},
+    {"partyId":"authority","agentId":"authority-api","organizationId":"council","baseUrl":"https://authority.example","roles":["attest"],"actions":["attest"],"profiles":["core"]},
+    {"partyId":"farmer","agentId":"farmer-api","organizationId":"farmer","baseUrl":"https://farmer.example","roles":["controller"],"actions":[],"profiles":["core"]},
+    {"partyId":"land","agentId":"land-api","organizationId":"land-office","baseUrl":"https://land.example","roles":["coordinator"],"actions":[],"profiles":["core"]}
+  ]
+}

@@ -11,6 +11,7 @@
     "check": "node tools/generate.mjs --check",
     "fixtures": "node tools/fixtures.mjs",
     "interop": "node examples/interop/implementer.mjs",
+    "federation": "uv run --locked --project sdks/python python examples/federation/trial.py",
     "package": "pnpm check && uv run --locked --project sdks/python python tools/package.py",
     "test:python": "uv run --locked --project sdks/python python -m unittest discover -s tests",
     "test": "pnpm check && node --test tests/*.test.mjs",

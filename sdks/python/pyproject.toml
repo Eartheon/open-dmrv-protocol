@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "open-dmrv"
-version = "0.1.0"
-description = "Open dMRV wire validation, signing and HTTP client"
+version = "0.3.0"
+description = "Open dMRV core wire validation, signing, federation and delivery"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

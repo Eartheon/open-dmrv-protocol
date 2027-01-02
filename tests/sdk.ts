@@ -28,3 +28,16 @@ const request = verifyEnvelope(
 const ack: Wire['Ack'] = validate('Ack', acknowledge(request, signer));
 const action: 'verify' = validate('Core_verify', request).context.action;
 void [ack, action];
+import { Network, Directory, check } from '@open-dmrv/sdk/network';
+function route(config: unknown, trust: Directory) {
+  const network = new Network(check('NetworkConfig', config), 'implementer');
+  return trust.authenticate(
+    envelope(
+      network.context('assurance', 'verify', 'urn:activity:1', `urn:uuid:${crypto.randomUUID()}`, ['parcel']),
+      message,
+      signer,
+    ),
+    false,
+  );
+}
+void route;

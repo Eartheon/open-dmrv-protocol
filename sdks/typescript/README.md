@@ -1,6 +1,23 @@
 # Open dMRV SDK for Node.js & TypeScript
 
-ES modules, Node 22.12+ (Node 24 recommended). From the repository root run `npm pack ./sdks/typescript` and install the resulting `.tgz` in your project with `npm install /path/to/open-dmrv-sdk-0.1.0.tgz`. TypeScript consumers should install `@types/node`. The tarball contains the schema and declarations.
+ES modules, Node 22.12+ (use Node 24 for federation). From the repository root run `npm pack ./sdks/typescript` and install the resulting `.tgz` in your project with `npm install /path/to/open-dmrv-sdk-0.3.0.tgz`. TypeScript consumers should install `@types/node`. The tarball contains the schemas, SQLite bootstrap and declarations.
+
+SDK 0.3.0 keeps the `0.1.0` action media version. The optional `@open-dmrv/sdk/network` export implements the `core` federation binding. See `v0.3.0/README.md` and `v0.3.0/LAN.md` in the protocol distribution. Example with operator-provided inputs:
+
+```ts
+import { Directory, Store, Exchange, deliver, check } from '@open-dmrv/sdk/network';
+const directory = new Directory(check('TrustDirectory', signedDirectory), anchor, partyId, minimumSerial);
+const store = new Store(privateDatabasePath, directory);
+const exchange = new Exchange(store, signer);
+try {
+  exchange.enqueue(packet);
+  await deliver(exchange, peer => credentialsFor(peer)); // one due item; run a recurring worker
+} finally {
+  store.close();
+}
+```
+
+Use an independently pinned authority and a private database per party. Pass only verified transport identities into `handle`. The SDK's `version` export identifies the wire version; `release` from `/network` identifies the network binding.
 
 ```js
 import { randomUUID } from 'node:crypto';

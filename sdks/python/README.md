@@ -2,6 +2,26 @@
 
 Python 3.11+. Install with `python -m pip install ./sdks/python` from the repository root, or install the `.whl` from `pnpm package`. The wheel includes the JSON Schema.
 
+SDK 0.3.0 retains the `0.1.0` action media version. Use SQLite 3.38+ with JSON support for the optional `core` federation binding. See `v0.3.0/README.md` and `v0.3.0/LAN.md` in the protocol distribution. Example with operator-provided inputs:
+
+```python
+from open_dmrv.network import Directory
+from open_dmrv.state import Store
+from open_dmrv.delivery import Exchange
+from open_dmrv.rest import deliver
+
+directory = Directory(signed_directory, anchor, party_id, minimum_serial)
+store = Store(private_database_path, directory)
+try:
+    exchange = Exchange(store, signer)
+    exchange.enqueue(packet)
+    deliver(exchange, credentials_for)  # one due item; run a recurring worker
+finally:
+    store.close()
+```
+
+Use an independently pinned anchor with `issuer`, `verification_method`, `public_key`, `domain`, `business_domain`. `credentials_for(party_id)` returns paths `ca`, `cert` and `key` for mutual TLS. Give `rest.handle` only verified transport identities. `network.RELEASE` identifies the network binding; `open_dmrv.VERSION` identifies the wire version.
+
 ```python
 from uuid import uuid4
 import open_dmrv as sdk

@@ -28,6 +28,7 @@ jobs:
       - run: pnpm test
       - run: pnpm test:python
       - run: pnpm interop
+      - run: pnpm federation
       - run: pnpm package
       - run: pnpm --dir example-app install --frozen-lockfile
       - run: pnpm --dir example-app test
