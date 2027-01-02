@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { launch } from '../pilot/launch.ts';
 import { developer, next, port, latest, parties, type Period } from '../pilot/network.ts';
-import { template, profiles } from '../pilot/profiles.ts';
+import { template, profiles, replay } from '../pilot/profiles.ts';
+import { generateCSV } from '../pilot/simulator.ts';
+import { verifySources } from '../pilot/providers.ts';
 import { root, reproduce } from '../pilot/assurance.ts';
 import { digest, signObject } from '../server/crypto.ts';
 import { verifyBundle } from '../pilot/public-check.ts';
@@ -89,6 +91,14 @@ test('independent workspaces, consent, all profiles, corrections, self-service, 
             end: '2025-06-30',
         };
         await assert.rejects(call(developer, 'create', { ...input, verify: developer }), /independent/);
+        const firstPolicy = (await call('bharat', 'policies')).current;
+        assert.equal((await call(developer, 'screen', input)).findings[0].code, 'MINIMUM_DURATION');
+        assert.equal((await call(developer, 'screen', { ...input, register: 'canopy', monitor: 'terra' })).findings.length, 0);
+        const changePolicy = { revision: 1, rules: { ...firstPolicy.rules, minimumMonths: 3 }, reason: 'Short season pilot', reviewArea: 35 };
+        await assert.rejects(call('delta', 'policy', changePolicy), /Registry workspace/);
+        await call('bharat', 'policy', changePolicy);
+        await assert.rejects(call('bharat', 'policy', changePolicy), /changed/);
+        assert.equal((await call('bharat', 'policies')).history.length, 2);
         let { id } = await call(developer, 'create', input);
         assert.deepEqual(await call('meena', 'list'), []);
         assert.equal((await call(developer, 'list'))[0].id, id);
@@ -97,7 +107,7 @@ test('independent workspaces, consent, all profiles, corrections, self-service, 
             const run = await view(),
                 { action, target } = next(run);
             assert.equal(action, expected);
-            const req = { id, action, cursor: run.records.length, confirm: true };
+            const req = { id, action, cursor: run.records.length, confirm: true, requestReview: true };
             const ack = await call(developer, 'request', req);
             assert.deepEqual(await call(developer, 'request', req), ack);
             const inbox = await call(target, 'workspace', { id, requestId: ack.messageId });
@@ -110,6 +120,9 @@ test('independent workspaces, consent, all profiles, corrections, self-service, 
             assert.equal(inbox.received.context.callbackUri, `http://127.0.0.1:14320/on_${action}`);
             assert.equal(inbox.locked, false);
             if (action === 'register') {
+                assert.equal(inbox.received.context.profile, 'oncm-registration');
+                assert.equal('reviewArea' in inbox.assessment.policy.rules, false);
+                if (target === 'bharat' && run.plan.sites.length === 2) assert.match(inbox.internalReview, /35 ha/);
                 const post = (packet: Doc) =>
                     fetch(`http://127.0.0.1:${port(target, 14320)}/register`, {
                         method: 'POST',
@@ -131,6 +144,9 @@ test('independent workspaces, consent, all profiles, corrections, self-service, 
                 csv: template(run.plan, true),
                 outcome: 'verified_with_qualifications',
                 comment: 'Synthetic observations',
+                decision: 'accepted',
+                reason: 'Reviewed against the published rules.',
+                reasonCode: 'ELIGIBLE',
                 ...extra,
             };
             if (['monitor', 'report', 'verify', 'attest'].includes(action)) {
@@ -156,10 +172,48 @@ test('independent workspaces, consent, all profiles, corrections, self-service, 
         await stop();
         services = launch(env);
         await services.ready;
-        await step('verify', { outcome: 'changes_requested', repeat: 'monitor' });
-        for (const a of ['monitor', 'report', 'verify', 'attest']) await step(a);
+        const finding = { kind: 'CAR', profile: 'SOC', severity: 'major', due: '2040-01-01', description: 'Repeat the carbon sampling.' };
+        await step('verify', { outcome: 'changes_requested', repeat: 'monitor', newFindings: [finding] });
+        await step('monitor', { responses: { 'V1-1': 'Recollected and checked the samples.' }, scenario: 'revised', seed: 29 });
+        await step('report');
+        await step('verify', { resolutions: { 'V1-1': 'closed' }, newFindings: [{ ...finding, kind: 'FAR' }] });
+        await step('attest');
         const run = await view(),
             att = latest(run, 'attest')!;
+        const manifest = latest(run, 'monitor')!;
+        assert.deepEqual(
+            manifest.sources.map((s: Doc) => s.issuer),
+            ['field', 'lab', 'sky']
+        );
+        const [field, lab] = manifest.sources;
+        assert.equal(lab.fieldCollection, digest(field));
+        assert.ok(lab.observations.every((o: Doc) => field.observations.some((s: Doc) => s.sampleId === o.sampleId)));
+        const verifyProvider = (doc: Doc, actor: string) =>
+            assert.ok(
+                verify(doc, {
+                    publicKey: readFileSync(join(home, actor + '.pub'), 'utf8'),
+                    domain: 'sandbox.open-dmrv.local',
+                    verificationMethod: `urn:pilot:${actor}#1`,
+                })
+            );
+        verifySources(run, manifest, verifyProvider);
+        const altered = structuredClone(manifest);
+        altered.sources[1].observations[0].value = 900;
+        assert.throws(() => verifySources(run, altered, verifyProvider));
+        const swapped = structuredClone(manifest);
+        swapped.sources[1] = run.records.find((r) => r.action === 'monitor')!.sources[1];
+        assert.throws(() => verifySources(run, swapped, verifyProvider), /custody/);
+        for (const actor of ['field', 'lab', 'sky']) {
+            const workspace = await call(actor, 'workspace', { id });
+            assert.equal(workspace.journal.filter((e: Doc) => e.source).length, 2);
+            assert.equal(workspace.journal[0].source.issuer, actor);
+        }
+        for (const doc of [manifest, latest(run, 'report')!, ...latest(run, 'report')!.claims, latest(run, 'verify')!, att]) {
+            assert.deepEqual(doc.evidenceOrigin, manifest.evidenceOrigin);
+            assert.equal(doc.evidenceOrigin.scenario, 'revised');
+            assert.equal(doc.evidenceOrigin.type, 'synthetic');
+        }
+        assert.equal(latest(run, 'verify')!.actions[0].status, 'closed');
         assert.equal(att.quantities.length, 9);
         const [firstReport, revisedReport] = run.records.filter((r) => r.action === 'report');
         const archived = await resolveObject('terra', 'status/' + encodeURIComponent(firstReport.id), 'Status');
@@ -192,25 +246,200 @@ test('independent workspaces, consent, all profiles, corrections, self-service, 
         for (const a of ['consent', 'register', 'monitor', 'report', 'verify', 'attest']) await step(a);
         assert.equal(latest(await view(), 'attest')!.issuer, 'council');
         id = second.id;
+        assert.equal((await view()).plan.forward[0].kind, 'FAR');
         for (const a of ['consent', 'consent', 'register', 'monitor', 'report']) await step(a);
-        await step('verify', { outcome: 'changes_requested', repeat: 'report' });
-        await step('report');
-        await step('verify', { outcome: 'rejected' });
+        await step('verify', { outcome: 'changes_requested', repeat: 'report', newFindings: [{ ...finding, kind: 'CL' }] });
+        await step('report', { responses: { 'V1-1': 'Clarified the assumptions.' } });
+        const recheck = await call(developer, 'request', { id, action: 'verify', cursor: (await view()).records.length, confirm: true });
+        await assert.rejects(
+            call('audit', 'respond', { id, requestId: recheck.messageId, outcome: 'verified_with_qualifications', comment: 'No response reviewed' }),
+            /Close or reopen/
+        );
+        await step('verify', { outcome: 'changes_requested', repeat: 'report', resolutions: { 'V1-1': 'reopened' } });
+        assert.equal(latest(await view(), 'verify')!.actions[0].status, 'reopened');
+        await step('report', { responses: { 'V1-1': 'Submitted clarification a second time.' } });
+        await step('verify', { outcome: 'rejected', resolutions: { 'V1-1': 'closed' } });
         const rejected = await view();
         assert.equal(next(rejected).action, 'rejected');
         assert.equal(latest(rejected, 'monitor')!.version, 1);
-        assert.equal(latest(rejected, 'report')!.version, 2);
+        assert.equal(latest(rejected, 'report')!.version, 3);
         assert.equal(latest(rejected, 'report')!.previousPeriod.digest, digest(latest(run, 'report')));
         await assert.rejects(call(developer, 'request', { id, action: 'attest', cursor: rejected.records.length }), /Refresh/);
         id = (await call(developer, 'create', { ...input, monitor: 'terra' })).id;
-        for (const a of ['consent', 'consent', 'register']) await step(a);
-        const pending = await call(developer, 'request', { id, action: 'monitor', cursor: 3 });
-        const duplicate = await call('terra', 'inspect', { id, requestId: pending.messageId, csv });
-        assert.equal(duplicate.qc.findings[0].code, 'DUPLICATE_FILE_OTHER_PROJECT');
-        assert.equal((await call('terra', 'list')).length, 3);
+        await assert.rejects(call(developer, 'request', { id, action: 'consent', cursor: 0 }), /Eligibility/);
+        for (const a of ['consent', 'consent']) await step(a);
+        const provisional = await call(developer, 'request', { id, action: 'register', cursor: 2, requestReview: true });
+        const reviewInput = { id, requestId: provisional.messageId, reason: 'Another reservation needs review', reasonCode: 'OVERLAPPING_REGISTRATION' };
+        await assert.rejects(call('bharat', 'respond', { ...reviewInput, decision: 'accepted' }), /Mandatory/);
+        await call('bharat', 'respond', { ...reviewInput, decision: 'under_review' });
+        assert.equal((await call(developer, 'workspace', { id })).reviewNotice.decision, 'under_review');
+        assert.equal(next(await view()).action, 'register');
+        await step('register', { decision: 'changes_requested', reasonCode: 'OVERLAPPING_REGISTRATION' });
+        assert.equal(next(await view()).action, 'registration_changes_requested');
+        await assert.rejects(call(developer, 'request', { id, action: 'monitor', cursor: 3 }), /Refresh/);
         assert.equal((await call('canopy', 'list')).length, 1);
         assert.equal((await call('meena', 'list')).length, 3);
         assert.deepEqual(await call('grove', 'list'), []);
+        assert.equal((await call(developer, 'workspace', { id })).overlaps.length, 1);
+        const changedId = id;
+        id = (await call(developer, 'create', { ...input, revise: id, revisionReason: 'Moved to a new season', start: '2026-01-01', end: '2026-06-30' })).id;
+        assert.equal((await view()).plan.application.revision, 2);
+        assert.equal((await view()).records.length, 0);
+        assert.equal((await call(developer, 'workspace', { id: changedId })).replacement, id);
+        await step('consent');
+        await step('consent');
+        await step('register', { decision: 'rejected', reasonCode: 'PROGRAMME_DISCRETION' });
+        assert.equal(next(await view()).action, 'registration_rejected');
+        await assert.rejects(call(developer, 'create', { ...input, revise: id, revisionReason: 'Another try' }), /reconsideration/);
+        const refused = id;
+        id = (
+            await call(developer, 'create', {
+                ...input,
+                revise: refused,
+                appeal: true,
+                revisionReason: 'Review the new parcel evidence',
+                start: '2026-01-01',
+                end: '2026-06-30',
+            })
+        ).id;
+        assert.equal((await view()).plan.application.appeal, true);
+        assert.equal((await view()).plan.application.decision.id, latest((await call(developer, 'workspace', { id: refused })).run, 'register')!.id);
+        await step('consent');
+        await step('consent');
+        await step('register');
+        const repeat = await call(developer, 'request', { id, action: 'monitor', cursor: 3 });
+        const earlier = await call('orbit', 'inspect', { id, requestId: repeat.messageId, csv });
+        assert.ok(earlier.qc.findings.some((f: Doc) => f.code === 'DUPLICATE_FILE_OTHER_PROJECT'));
+        const seasonal = {
+            ...input,
+            sites: ['field-042'],
+            profiles: ['SOC', 'BIO'],
+            clock: 'simulation',
+            provider: 'scene-index',
+            start: '2028-01-01',
+            end: '2028-03-31',
+        };
+        id = (await call(developer, 'create', seasonal)).id;
+        await step('consent', { decline: true });
+        assert.equal(next(await view()).action, 'declined');
+        await assert.rejects(call(developer, 'request', { id, action: 'register', cursor: 1 }), /Refresh/);
+        id = (await call(developer, 'create', seasonal)).id;
+        await step('consent');
+        await step('register');
+        const objectId = latest(await view(), 'register')!.id;
+        await call('bharat', 'status', { id, objectId, status: 'suspended', reason: 'Review pending' });
+        await assert.rejects(call(developer, 'request', { id, action: 'monitor', cursor: 2 }), /inactive/);
+        await call('bharat', 'status', { id, objectId, status: 'active', reason: 'Resolved review' });
+        const abandoned = await call(developer, 'request', { id, action: 'monitor', cursor: 2 });
+        await assert.rejects(call('ravi', 'withdraw', { id }), /consenting farmer/);
+        const withdrawal = await call('meena', 'withdraw', { id });
+        assert.deepEqual(await call('meena', 'withdraw', { id }), withdrawal);
+        assert.equal(next(await view()).action, 'withdrawn');
+        await assert.rejects(call('orbit', 'respond', { id, requestId: abandoned.messageId }), /Participation ended/);
+        id = (await call(developer, 'create', seasonal)).id;
+        await step('consent');
+        await step('register');
+        const monitor = await call(developer, 'request', { id, action: 'monitor', cursor: 2 });
+        const register = template((await view()).plan, true);
+        const partial = { id, requestId: monitor.messageId, asOf: seasonal.start, csv: register.replaceAll(seasonal.end, seasonal.start), version: 0 };
+        await assert.rejects(call('orbit', 'respond', partial), /remains open/);
+        const saved = await call('orbit', 'draft', partial);
+        await assert.rejects(call('orbit', 'draft', partial), /Draft changed/);
+        assert.deepEqual((await call('orbit', 'workspace', partial)).draft, saved);
+        const file = {
+            data: Buffer.from('%PDF-1.4\nsample').toString('base64'),
+            name: 'sample.pdf',
+            site: 'field-042',
+            source: 'Synthetic lab',
+            observed: seasonal.end,
+        };
+        const scenes = replay((await view()).plan);
+        scenes[0].cloudPct = 11.5;
+        await assert.rejects(call('orbit', 'respond', { ...partial, asOf: seasonal.end, scenes }), /Draft changed/);
+        await step('monitor', { asOf: seasonal.end, files: [file], scenes, version: saved.version });
+        assert.equal(latest(await view(), 'monitor')!.scenes[0].cloudPct, 11.5);
+        const report = await call(developer, 'request', { id, action: 'report', cursor: 3 });
+        const preview = await call('terra', 'inspect', { id, requestId: report.messageId });
+        assert.equal(preview.files[0].data, file.data);
+        await step('report');
+        await step('verify', { decisions: { BIO: 'insufficient_evidence' }, findings: { BIO: 'Missing habitat survey' } });
+        await step('attest');
+        const record = latest(await view(), 'attest')!;
+        assert.deepEqual(
+            record.quantities.map((r: Doc) => r.code),
+            ['SOC']
+        );
+        assert.equal(record.claims.length, 1);
+        assert.equal(record.closure.clock, 'simulation');
+        const change = { id, objectId: record.id, status: 'suspended', reason: 'Supporting evidence under review' };
+        await assert.rejects(call('audit', 'status', change), /issuing authority/);
+        for (const status of ['suspended', 'active', 'revoked']) {
+            await call('department', 'status', { ...change, status });
+            const bundle = await call('department', 'public', { hash: digest(record) });
+            assert.equal(bundle.status.status, status);
+            assert.equal((await call(developer, 'workspace', { id })).currentStatus.status, status);
+            assert.equal((await verifyBundle(bundle, digest(record), 'department'))['Status signature'], true);
+            bundle.status.status = 'forged';
+            assert.equal((await verifyBundle(bundle, digest(record), 'department'))['Status signature'], false);
+        }
+        await assert.rejects(call('department', 'status', { ...change, status: 'active' }), /final/);
+        const survey = {
+            ...input,
+            clock: 'simulation',
+            sites: ['survey-142', 'field-044'],
+            register: 'canopy',
+            profiles: ['SOC'],
+            monitor: 'terra',
+            report: 'grove',
+            start: '2028-01-01',
+            end: '2028-06-30',
+        };
+        id = (await call(developer, 'create', survey)).id;
+        await step('consent');
+        await step('consent');
+        await step('register', {
+            decision: 'partially_accepted',
+            reasonCode: 'OVERLAPPING_REGISTRATION',
+            approvedScope: [{ site: 'field-044', profile: 'SOC' }],
+        });
+        assert.equal(next(await view()).action, 'registration_partially_accepted');
+        const desk = await call(developer, 'workspace', { id });
+        assert.equal(desk.pending, null);
+        const receipts = desk.journal.filter((e: Doc) => e.overlap);
+        assert.equal(receipts.length, 2);
+        for (const { overlap } of receipts) {
+            verifyProvider(overlap, overlap.registry);
+            assert.equal(overlap.matches.length, overlap.registry === 'bharat' ? 1 : 0);
+        }
+        id = (await call(developer, 'create', { ...survey, revise: id, sites: ['field-044'], confirmScope: true, revisionReason: 'Confirm reduced scope' })).id;
+        assert.equal(next(await view()).action, 'consent');
+        await step('consent');
+        await step('register');
+        const plan = (await view()).plan;
+        const settings = { scenario: 'monsoon', seed: 77 };
+        await step('monitor', { ...settings, asOf: plan.end, csv: generateCSV(plan, template(plan, true), settings) });
+        assert.equal(latest(await view(), 'monitor')!.evidenceOrigin.fieldInput, 'generated');
+        // Two applications pass screening before either registrar signs.
+        const candidates = [];
+        for (const registry of ['bharat', 'canopy']) {
+            id = (await call(developer, 'create', { ...survey, sites: ['field-044'], profiles: ['BIO'], register: registry, report: 'terra' })).id;
+            await step('consent');
+            const ack = await call(developer, 'request', { id, action: 'register', cursor: 1 });
+            candidates.push({ registry, id, requestId: ack.messageId });
+        }
+        const decisions = await Promise.allSettled(
+            candidates.map((c) => call(c.registry, 'respond', { ...c, decision: 'accepted', reason: 'All checks clear', reasonCode: 'ELIGIBLE' }))
+        );
+        assert.equal(decisions.filter((d) => d.status === 'fulfilled').length, 1);
+        const loser = candidates[decisions.findIndex((d) => d.status === 'rejected')];
+        const blocked = await call(loser.registry, 'inspect', loser);
+        assert.equal(blocked.findings[0].code, 'OVERLAPPING_REGISTRATION');
+        await call(loser.registry, 'respond', {
+            ...loser,
+            decision: 'rejected',
+            reason: 'Another registration covers this scope',
+            reasonCode: 'OVERLAPPING_REGISTRATION',
+        });
     } finally {
         await stop();
         rmSync(home, { force: true, recursive: true, maxRetries: 3 });

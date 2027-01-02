@@ -554,8 +554,124 @@ export type SubjectAuthorisation = (
     revisionReason?: string;
     [k: string]: unknown;
   };
-export type Register = CoreRegister | PilotRegister;
-export type OnRegister = CoreOnRegister | PilotOnRegister;
+export type Register = CoreRegister | PilotRegister | RegistryRegister;
+export type OnRegister = CoreOnRegister | PilotOnRegister | RegistryOnRegister;
+export type RegistryDecision = {
+  action: "register";
+  periodId: string;
+  planDigest: string;
+  version: number;
+  participants: {
+    register: string;
+    monitor: string;
+    report: string;
+    verify: string;
+    attest: string;
+  };
+  /**
+   * @minItems 1
+   */
+  authorisations: Reference[];
+  policyVersion: string;
+  reason: string;
+  reasonCode: string;
+  assessment: RegistryAssessment;
+  approvedScope: {
+    site: string;
+    profile: string;
+  }[];
+  resubmissionAllowed: boolean;
+  reviewRoute: string;
+  decision: string;
+  [k: string]: unknown;
+} & (
+  | (RegistrationResult & {
+      decision?: "accepted";
+      status?: "accepted";
+      /**
+       * @minItems 1
+       */
+      approvedScope?: unknown[];
+      resubmissionAllowed?: false;
+      [k: string]: unknown;
+    })
+  | (RegistrationResult & {
+      decision?: "partially_accepted";
+      status?: "accepted_with_conditions";
+      /**
+       * @minItems 1
+       */
+      approvedScope?: unknown[];
+      resubmissionAllowed?: true;
+      [k: string]: unknown;
+    })
+  | (RegistrationResult & {
+      decision?: "changes_requested";
+      status?: "rejected";
+      /**
+       * @maxItems 0
+       */
+      approvedScope?: unknown[];
+      resubmissionAllowed?: true;
+      [k: string]: unknown;
+    })
+  | (RegistrationResult & {
+      decision?: "rejected";
+      status?: "rejected";
+      /**
+       * @maxItems 0
+       */
+      approvedScope?: unknown[];
+      resubmissionAllowed?: false;
+      [k: string]: unknown;
+    })
+  | ((
+      | {
+          revisionOf?: never;
+        }
+      | {
+          supersedes: string;
+          revisionReason: string;
+        }
+    ) &
+      (
+        | {
+            supersedes?: never;
+          }
+        | {
+            revisionOf: string;
+          }
+      ) &
+      (
+        | {
+            revisionReason?: never;
+          }
+        | {
+            revisionOf: string;
+          }
+      ) & {
+        id: string;
+        type: "RegistrationReview";
+        issuer: string;
+        issuedAt: string;
+        activityId: string;
+        proof: RecordProof;
+        objectId: string;
+        status?: never;
+        revisionOf?: string;
+        supersedes?: string;
+        revisionReason?: string;
+        [k: string]: unknown;
+      } & {
+        decision?: "under_review";
+        /**
+         * @maxItems 0
+         */
+        approvedScope?: unknown[];
+        resubmissionAllowed?: false;
+        [k: string]: unknown;
+      })
+);
 export type Monitor = CoreMonitor | PilotMonitor;
 export type OnMonitor = CoreOnMonitor | PilotOnMonitor;
 export type Report = CoreReport | PilotReport;
@@ -626,6 +742,11 @@ export interface Wire {
   Pilot_on_attest: PilotOnAttest;
   on_attest: OnAttest;
   Envelope: Envelope;
+  RegistryPolicy: RegistryPolicy;
+  RegistryAssessment: RegistryAssessment;
+  RegistryDecision: RegistryDecision;
+  Registry_register: RegistryRegister;
+  Registry_on_register: RegistryOnRegister;
 }
 export interface Reference {
   id: string;
@@ -945,6 +1066,48 @@ export interface PilotRegister {
   };
   proof: EnvelopeProof;
 }
+export interface RegistryRegister {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "oncm-registration";
+    domain: "carbon:pilot";
+    action: "register";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    callbackUri: string;
+  };
+  message: {
+    /**
+     * @minItems 1
+     */
+    registrations: {
+      kind: string;
+      object: {
+        id: string;
+        [k: string]: unknown;
+      };
+    }[];
+    period: PilotPeriod;
+  };
+  proof: EnvelopeProof;
+}
 export interface CoreOnRegister {
   context: {
     protocol: "org.open-dmrv";
@@ -1031,6 +1194,136 @@ export interface PilotOnRegister {
         error: Error;
       };
   proof: EnvelopeProof;
+}
+export interface RegistryOnRegister {
+  context: {
+    protocol: "org.open-dmrv";
+    version: "0.1.0";
+    profile: "oncm-registration";
+    domain: "carbon:pilot";
+    action: "on_register";
+    messageId: string;
+    transactionId: string;
+    timestamp: string;
+    activityId: string;
+    /**
+     * @minItems 1
+     */
+    subjects: string[];
+    sender: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    receiver: {
+      partyId: string;
+      agentId: string;
+      role: string;
+    };
+    correlationId: string;
+  };
+  message:
+    | {
+        status: "completed";
+        completedAt: string;
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        registrationResults: RegistryDecision[];
+      }
+    | {
+        status: "failed";
+        completedAt: string;
+        error: Error;
+      };
+  proof: EnvelopeProof;
+}
+export interface RegistryAssessment {
+  checkedOn: string;
+  policy: RegistryPolicy;
+  recommendation: "accepted" | "changes_requested";
+  /**
+   * @minItems 0
+   */
+  findings: {
+    code: string;
+    message: string;
+    /**
+     * @minItems 0
+     */
+    affected: {
+      site: string;
+      profile: string;
+    }[];
+    [k: string]: unknown;
+  }[];
+  /**
+   * @minItems 1
+   */
+  cells: {
+    site: string;
+    profile: string;
+    eligible: boolean;
+    [k: string]: unknown;
+  }[];
+  /**
+   * @minItems 0
+   */
+  matches: {
+    periodId: string;
+    name: string;
+    registry: string;
+    /**
+     * @minItems 1
+     */
+    profiles: string[];
+    /**
+     * @minItems 1
+     */
+    parcels: string[];
+    start: string;
+    end: string;
+    /**
+     * @minItems 1
+     */
+    intersections: {
+      parcel: string;
+      other: string;
+      hectares: number;
+      [k: string]: unknown;
+    }[];
+    [k: string]: unknown;
+  }[];
+  [k: string]: unknown;
+}
+export interface RegistryPolicy {
+  id: string;
+  type: "RegistryPolicy";
+  issuer: string;
+  version: string;
+  revision: number;
+  issuedAt: string;
+  rules: {
+    minimumMonths: number;
+    minimumHa: number;
+    allowRetrospective: boolean;
+    allowMultiple: boolean;
+    jurisdiction: string;
+    /**
+     * @minItems 1
+     */
+    profiles: string[];
+    /**
+     * @minItems 1
+     */
+    verifiers: string[];
+    [k: string]: unknown;
+  };
+  reason: string;
+  previous: Reference | null;
+  proof: RecordProof;
+  [k: string]: unknown;
 }
 export interface CoreMonitor {
   context: {

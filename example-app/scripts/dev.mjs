@@ -17,7 +17,7 @@ process.on('SIGTERM', () => stop());
 for (const child of children) child.on('exit', () => stop(1));
 try {
     await ready;
-    console.log(`${children.length} independent SQLite workspaces ready. Open http://localhost:3000`);
+    console.log(`${children.length} independent SQLite workspaces ready. Open http://127.0.0.1:3000`);
     const web = spawn(
         process.execPath,
         ['node_modules/next/dist/bin/next', production ? 'start' : 'dev', ...(production ? [] : ['--webpack']), '--hostname', '127.0.0.1', '--port', '3000'],

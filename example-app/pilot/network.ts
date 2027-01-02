@@ -1,5 +1,7 @@
 import { check, dateOK, fields, months, profiles } from './profiles.ts';
 import type { Doc } from '../lib/model.ts';
+import { calendar } from './lifecycle.ts';
+import { intersections } from './spatial.ts';
 
 export const developer = 'delta';
 export const programmes: Record<string, { name: string; authority: string; path: string }> = {
@@ -52,6 +54,9 @@ export const parties = [
     party('india', 'Deccan Verification', ['verify'], 'Accredited domestic projects review', ['bharat']),
     party('department', 'Department of Climate Action', ['attest'], 'Designated public department', ['bharat']),
     party('council', 'Canopy Programme Council', ['attest'], 'Voluntary programme authority', ['canopy']),
+    party('field', 'Cauvery Field Station', ['field'], 'Synthetic field collection and sample custody'),
+    party('lab', 'Delta Soils Laboratory', ['lab'], 'Independent synthetic laboratory measurements'),
+    party('sky', 'Sky Survey Archive', ['satellite'], 'Synthetic monthly satellite summaries'),
 ];
 export const who = (id: string) => {
     const p = parties.find((a) => a.id === id);
@@ -59,7 +64,7 @@ export const who = (id: string) => {
     return p;
 };
 export const port = (id: string, base = 3420) => base + parties.indexOf(who(id));
-export function makePlan(input: Doc) {
+export function makePlan(input: Doc, forward: Doc[] = [], application?: Doc) {
     const { name, start, end, buffer, register, monitor, report, verify, sites, profiles: codes, creditStart, creditEnd } = input;
     check(typeof name === 'string' && name.trim().length >= 2 && name.length <= 100, 'Enter a project name (2–100 characters).');
     check(
@@ -74,6 +79,7 @@ export function makePlan(input: Doc) {
     );
     const selected = fields.filter((f) => sites?.includes(f.id));
     check(Array.isArray(sites) && selected.length && selected.length === sites.length, 'Choose one or more mapped parcels.');
+    check(!selected.some((s, i) => intersections([s], selected.slice(i + 1)).length), 'Overlapping parcels cannot be enrolled together.');
     const roles: Record<string, string> = { register, monitor, report, verify, attest: programmes[register].authority };
     check(![developer, monitor, report, ...selected.map((s) => s.controller)].includes(verify), 'An independent third-party verifier is required.');
     for (const [role, id] of Object.entries(roles)) {
@@ -81,8 +87,26 @@ export function makePlan(input: Doc) {
         check(p.roles.includes(role) && p.registries.includes(register), `${p.name} is not authorised for ${role} in this registry.`);
     }
     check(who(verify).accreditation!.validUntil >= end, 'Verifier accreditation ends before this period.');
+    check(
+        Array.isArray(forward) &&
+            forward.every(
+                (f) =>
+                    f.kind === 'FAR' &&
+                    f.status === 'forward' &&
+                    codes.includes(f.profile) &&
+                    dateOK(f.due) &&
+                    typeof f.description === 'string' &&
+                    f.assignee === developer &&
+                    typeof f.review?.digest === 'string'
+            ),
+        'Invalid forward actions.'
+    );
     return {
         name: name.trim(),
+        ...calendar(input),
+        evidenceProfile: 'synthetic/2',
+        ...(application ? { application } : {}),
+        ...(forward.length ? { forward } : {}),
         start,
         end,
         buffer,
@@ -111,7 +135,14 @@ export function makePlan(input: Doc) {
     };
 }
 export function validatePlan(plan: Doc) {
-    return makePlan({ ...plan, ...plan.roles, sites: plan.sites.map((s: Doc) => s.id) });
+    const validated = makePlan({ ...plan, ...plan.roles, sites: plan.sites.map((s: Doc) => s.id) }, plan.forward, plan.application);
+    if (!Object.hasOwn(plan, 'evidenceProfile')) Reflect.deleteProperty(validated, 'evidenceProfile');
+    // Preserve the original digest for periods signed before the calendar extension.
+    if (!Object.hasOwn(plan, 'clock')) {
+        const { clock, cropCycles, projectStart, projectEnd, provider, ...legacy } = validated;
+        return legacy;
+    }
+    return validated;
 }
 export type Period = { id: string; projectId: string; createdAt: string; previous: Doc | null; plan: Doc; records: Doc[] };
 export function latest(run: Period, action: string) {
@@ -119,6 +150,8 @@ export function latest(run: Period, action: string) {
 }
 export function next(run: Period): { action: string; target: string } {
     const last = run.records.at(-1);
+    if (last?.action === 'register' && last.status !== 'accepted') return { action: `registration_${last.decision}`, target: developer };
+    if (last?.action === 'consent' && ['declined', 'withdrawn'].includes(last.decision)) return { action: last.decision, target: developer };
     const farmer = run.plan.sites.find((s: Doc) => !run.records.some((r) => r.action === 'consent' && r.issuer === s.controller));
     if (farmer) return { action: 'consent', target: farmer.controller };
     let action = 'register';

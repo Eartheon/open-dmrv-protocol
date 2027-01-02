@@ -1,4 +1,6 @@
 import { areaHa, parcels, type Doc } from '../lib/model.ts';
+import { contains } from './spatial.ts';
+import { satellite } from './simulator.ts';
 
 // These are versioned teaching profiles. Keep their formulas out of the transport.
 export type Parameter = {
@@ -144,7 +146,7 @@ export const profiles: Record<string, Profile> = {
 
 export const fields = parcels.map((p, i) => ({
     ...p,
-    controller: ['meena', 'ravi', 'lakshmi'][i],
+    controller: ['meena', 'ravi', 'lakshmi', 'meena'][i],
     hectares: areaHa(p.geometry),
     centre: p.geometry.coordinates[0].slice(0, -1).reduce(([x, y], [lon, lat]) => [x + lon / 4, y + lat / 4], [0, 0]),
     radiusKm: 0.45,
@@ -159,19 +161,67 @@ export function months(plan: Doc) {
 }
 export function replay(plan: Doc) {
     return plan.sites.flatMap((s: Doc) =>
-        months(plan).map((date) => {
+        months(plan).map((date, index) => {
             const seed = Date.parse(date) / 86400000 + Number(s.id.slice(-2)) * 17 + 719528;
             return {
                 site: s.id,
                 observed: date,
+                ...(plan.clock ? { provider: 'synthetic-s2/1', acquiredAt: `${date}T05:00:00Z`, processing: 'pilot-ndvi/1', footprint: s.geometry } : {}),
                 source: 'Synthetic Sentinel-2',
                 product: `S2-DEMO-${s.id}-${date}`,
                 cloudPct: seed % 19,
                 ndvi: (35 + (seed % 44)) / 100,
                 synthetic: true,
+                ...(plan.evidenceProfile ? satellite(plan, s, date, index) : {}),
             };
         })
     );
+}
+// Provider-neutral monthly parcel summaries. Never dereference a supplied scene URL.
+export function sceneIndex(plan: Doc, rows?: Doc[]): Doc[] {
+    const schedule: Doc[] = replay(plan);
+    if (plan.provider !== 'scene-index') return schedule;
+    check(Array.isArray(rows) && rows.length === schedule.length, 'Supply exactly one satellite summary per parcel and month.');
+    const used = new Set<string>();
+    return schedule.map((slot) => {
+        const scene = rows.find((r) => r?.site === slot.site && typeof r.observed === 'string' && r.observed.slice(0, 7) === slot.observed.slice(0, 7));
+        check(scene && dateOK(scene.observed) && scene.observed >= plan.start && scene.observed <= plan.end, 'Missing or out-of-period satellite acquisition.');
+        const { site, observed, product, acquiredAt, source, processing, footprint, cloudPct, ndvi } = scene;
+        check(
+            [product, source, processing].every((v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 160) && !used.has(site + ':' + product),
+            'Give each parcel capture a distinct product ID, provider and processing reference.'
+        );
+        used.add(site + ':' + product);
+        check(
+            typeof acquiredAt === 'string' &&
+                /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(acquiredAt) &&
+                dateOK(acquiredAt.slice(0, 10)) &&
+                Number.isFinite(Date.parse(acquiredAt)) &&
+                stamp(Date.parse(acquiredAt) + 330 * 60000) === observed,
+            'Acquisition timestamp must match the observation day in India.'
+        );
+        check(
+            footprint?.type === 'Polygon' && JSON.stringify(footprint.coordinates) === JSON.stringify(slot.footprint.coordinates),
+            'Expected a summary clipped to the enrolled parcel.'
+        );
+        check(
+            Number.isFinite(cloudPct) && cloudPct >= 0 && cloudPct <= 100 && Number.isFinite(ndvi) && Math.abs(ndvi) <= 1,
+            'Invalid cloud percentage or NDVI.'
+        );
+        return {
+            site,
+            observed,
+            product,
+            acquiredAt,
+            source,
+            processing,
+            footprint: slot.footprint,
+            cloudPct,
+            ndvi,
+            provider: 'scene-index/1',
+            synthetic: true,
+        };
+    });
 }
 export const header = 'parcel,profile,parameter,value,unit,date,latitude,longitude,support';
 export function template(plan: Doc, filled: boolean) {
@@ -215,13 +265,30 @@ export function assess(plan: Doc, csv: string, scenes: Doc[], claimed: Doc = {},
     }
     if (!lines.length) flag('NO_EVIDENCE', 'Upload completed observations.');
     if (duplicate) flag('DUPLICATE_FILE_OTHER_PROJECT', 'This CSV fingerprint is already registered to a different project.');
-    const expected: Doc[] = replay(plan);
+    const expected: Doc[] = sceneIndex(plan, scenes);
     if (
         scenes.length !== expected.length ||
-        expected.some((s, i) => !scenes[i] || Object.keys(s).length !== Object.keys(scenes[i]).length || Object.keys(s).some((k) => s[k] !== scenes[i][k]))
+        expected.some(
+            (s, i) =>
+                !scenes[i] ||
+                Object.keys(s).length !== Object.keys(scenes[i]).length ||
+                Object.keys(s).some((k) =>
+                    k === 'footprint'
+                        ? scenes[i].footprint?.type !== s.footprint.type ||
+                          JSON.stringify(scenes[i].footprint?.coordinates) !== JSON.stringify(s.footprint.coordinates)
+                        : s[k] !== scenes[i][k]
+                )
+        )
     )
         flag('SATELLITE_COVERAGE', 'Monthly captures must match every enrolled parcel and month.');
-    const seen = new Set<string>();
+    if (plan.evidenceProfile) {
+        if (scenes.some((s) => s?.unavailable)) flag('SATELLITE_COVERAGE', 'A scheduled acquisition is missing. Restore coverage before signing.');
+        const cloudy = scenes.filter((s) => s?.cloudPct >= 80);
+        if (cloudy.length) flag('CLOUD_MASK', `${cloudy.length} captures excluded from vegetation statistics (≥80% cloud).`, 'Check');
+        for (const site of plan.sites) if (!scenes.some((s) => s?.site === site.id && s.cloudPct < 80 && !s.unavailable)) flag('NO_CLEAR_SCENE', site.name);
+    }
+    const seen = new Set<string>(),
+        readings = new Map<string, number>();
     for (const [i, line] of lines.entries()) {
         const cols = line.split(',').map((s) => s.trim());
         const [site, profile, key, raw, unit, observed, lat, lon, support] = cols,
@@ -251,13 +318,17 @@ export function assess(plan: Doc, csv: string, scenes: Doc[], claimed: Doc = {},
         if (spec.evidence !== support) flag('MISSING_SUPPORTING_EVIDENCE', `${where} requires ${spec.evidence}`);
         const [x, y] = parcel.centre;
         if (!lat || !lon || !Number.isFinite(+lat) || !Number.isFinite(+lon)) flag('GEO_MISSING', where);
-        else if (Math.hypot((+lat - y) * 111, (+lon - x) * 109) > parcel.radiusKm) flag('GEO_OUTSIDE_SITE', where);
+        else if (plan.evidenceProfile ? !contains(parcel.geometry, [+lon, +lat]) : Math.hypot((+lat - y) * 111, (+lon - x) * 109) > parcel.radiusKm)
+            flag('GEO_OUTSIDE_SITE', where);
         const reading = JSON.stringify([site, profile, key, value, unit, observed, +lat, +lon, support]);
         if (seen.has(reading)) {
             flag('DUPLICATE_FILE', `${where}: repeated row excluded`, 'Check');
             continue;
         }
         seen.add(reading);
+        const point = JSON.stringify([site, profile, key, observed, +lat, +lon]);
+        if (plan.evidenceProfile && readings.has(point) && readings.get(point) !== value) flag('CONFLICTING_MEASUREMENT', where);
+        readings.set(point, value);
         entries.push({ site, profile, key, value, unit, observed, lat, lon, support, row: i + 2, source: 'Synthetic field register' });
     }
     for (const code of plan.profiles) {
@@ -270,7 +341,9 @@ export function assess(plan: Doc, csv: string, scenes: Doc[], claimed: Doc = {},
                 const label = `${site.name} / ${code} / ${spec.key}`;
                 const rows: Doc[] =
                     spec.key === 'ndvi'
-                        ? scenes.filter((s) => s.site === site.id).map((s) => ({ ...s, value: s.ndvi }))
+                        ? scenes
+                              .filter((s) => s.site === site.id && (!plan.evidenceProfile || (!s.unavailable && s.cloudPct < 80)))
+                              .map((s) => ({ ...s, value: s.ndvi }))
                         : entries
                               .filter((e) => e.site === site.id && e.profile === code && e.key === spec.key)
                               .sort((a, b) => a.observed.localeCompare(b.observed));
@@ -331,6 +404,7 @@ export function assess(plan: Doc, csv: string, scenes: Doc[], claimed: Doc = {},
     const penalty = (severity: string) => new Set(findings.filter((f) => f.severity === severity).map((f) => f.code)).size;
     return {
         entries,
+        scenes,
         parameters,
         results,
         qc: {

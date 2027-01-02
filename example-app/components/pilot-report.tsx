@@ -3,13 +3,16 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { browserDigest } from '@/pilot/public-check';
 import { latest, who, type Period } from '@/pilot/network';
 import { profiles } from '@/pilot/profiles';
+import { resultNames } from '@/pilot/registration';
 import type { Doc } from '@/lib/model';
 
 export const short = (s: string) => (s?.length > 24 ? s.slice(0, 12) + '…' + s.slice(-7) : s);
 export const ist = (s: string) => new Date(s).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
-export function download(name: string, content: string) {
+export function download(name: string, content: string | Uint8Array<ArrayBuffer>) {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([content], { type: name.endsWith('csv') ? 'text/csv' : 'application/json' }));
+    a.href = URL.createObjectURL(
+        new Blob([content], { type: typeof content !== 'string' ? 'application/octet-stream' : name.endsWith('csv') ? 'text/csv' : 'application/json' })
+    );
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -185,8 +188,14 @@ function ReportPaper({ run, archived }: { run: Period; archived: boolean }) {
                 </button>
             </div>
             <h2>{plan.name}</h2>
+            {m?.evidenceOrigin && (
+                <p className='receipt'>
+                    Synthetic evidence · {m.evidenceOrigin.scenario} · seed {m.evidenceOrigin.seed} · simulator {m.evidenceOrigin.generatorVersion} ·{' '}
+                    {m.evidenceOrigin.fieldInput} CSV
+                </p>
+            )}
             <p>
-                {plan.start} — {plan.end} · {plan.sites.length} parcels ·{' '}
+                {plan.start} — {plan.end} · {plan.sites.length} {plan.sites.length === 1 ? 'parcel' : 'parcels'} ·{' '}
                 {a ? 'Attested' : (verified?.outcome.replaceAll('_', ' ') ?? (current ? 'Submitted' : 'In preparation'))}
             </p>
             <Section n='01' title='Report details'>
@@ -196,7 +205,7 @@ function ReportPaper({ run, archived }: { run: Period; archived: boolean }) {
                         ['Report', current?.reportId ?? 'Awaiting report'],
                         ['Project', run.projectId],
                         ['Period', run.id],
-                        ['Registry', `${who(plan.roles.register).name} · ${reg?.projectNumber ?? 'pending'}`],
+                        ['Registry', `${who(plan.roles.register).name} · ${reg?.projectNumber ?? resultNames[reg?.decision] ?? 'pending'}`],
                         ['Developer', who(plan.developer).name],
                         ['Prepared by', current?.preparedBy ?? who(plan.roles.report).name],
                         ['Assigned verifier', verifier.name],
@@ -204,8 +213,26 @@ function ReportPaper({ run, archived }: { run: Period; archived: boolean }) {
                         ['Previous period', run.previous?.id ?? 'First period'],
                     ]}
                 />
+                {reg?.decision && (
+                    <p>
+                        {resultNames[reg.decision]} · {reg.policyVersion} · {reg.reasonCode}
+                        <br />
+                        {reg.reason}
+                    </p>
+                )}
             </Section>
             <Section n='02' title='Project and monitoring plan'>
+                {plan.clock && (
+                    <p>
+                        Project lifetime {plan.projectStart} — {plan.projectEnd}
+                        <br />
+                        {plan.clock === 'simulation' ? 'Simulated replay' : 'Real time · India'}
+                        {m?.closure && ` · monitoring closed as of ${m.closure.asOf}`}
+                    </p>
+                )}
+                {!!plan.cropCycles?.length && (
+                    <Grid head={['Crop', 'Sowing', 'Harvest']} rows={plan.cropCycles.map((c: Doc) => [c.crop, c.sowing, c.harvest])} />
+                )}
                 <p>
                     {run.id} · created {ist(run.createdAt)} IST · Thanjavur, Tamil Nadu
                     <br />
@@ -255,12 +282,37 @@ function ReportPaper({ run, archived }: { run: Period; archived: boolean }) {
                         <p>
                             {m.entries.length} chained entries · {m.scenes.length} satellite captures · {m.asset.name} <code>{m.asset.digest}</code>
                         </p>
+                        {!!m.support?.length && (
+                            <Grid
+                                head={['Supporting file', 'Source', 'Parcel', 'Date', 'SHA-256']}
+                                rows={m.support.map((f: Doc) => [f.file, f.source, f.site, f.observed, short(f.digest)])}
+                            />
+                        )}
+                        {m.sources && (
+                            <>
+                                <Grid
+                                    head={['Provider', 'Signed record', 'Device', 'Count', 'Signed (IST)']}
+                                    rows={m.sources.map((s: Doc) => [who(s.issuer).name, s.type, s.instrument, s.observations.length, ist(s.issuedAt)])}
+                                />
+                                {m.sources.map((s: Doc) => (
+                                    <details key={s.id}>
+                                        <summary>{s.type} · observations and provenance</summary>
+                                        {s.fieldCollection && (
+                                            <p>
+                                                Lab received samples from the field collection <code>{s.fieldCollection}</code>
+                                            </p>
+                                        )}
+                                        <Tree value={s} label='Source signature and inputs' />
+                                    </details>
+                                ))}
+                            </>
+                        )}
                         <Grid
                             head={['#', 'Parcel', 'Parameter / scene', 'Value', 'Observed', 'Source', 'File SHA-256', 'Entry SHA-256', 'Status']}
                             rows={m.entries.map((e: Doc, i: number) => [
                                 e.sequence,
                                 e.site,
-                                e.key ?? e.product ?? `Withdraw #${e.withdraws}`,
+                                e.key ?? e.product ?? e.file ?? `Withdraw #${e.withdraws}`,
                                 e.key ? `${e.value} ${e.unit}` : e.product ? `NDVI ${e.ndvi}` : e.reason,
                                 e.observed,
                                 e.source,
@@ -318,6 +370,13 @@ function ReportPaper({ run, archived }: { run: Period; archived: boolean }) {
                 )}
             </Section>
             <Section n='07' title='Verification'>
+                {plan.forward?.map((f: Doc) => (
+                    <p className='receipt' key={f.id}>
+                        Previous period · {f.id} · {f.profile} · Due {f.due}
+                        <br />
+                        {f.description}
+                    </p>
+                ))}
                 <p>
                     {verifier.name} · {verifier.accreditation?.number} · {verifier.accreditation?.body} · all pilot profiles through{' '}
                     {verifier.accreditation?.validUntil}
@@ -327,7 +386,44 @@ function ReportPaper({ run, archived }: { run: Period; archived: boolean }) {
                         <p>
                             {verified.siteVisit} · {verified.statement} {verified.comment}
                         </p>
-                        <Grid head={['Claim', 'Verified', 'Unit']} rows={verified.assessments.map((x: Doc) => [x.code, x.verified, x.unit])} />
+                        <Grid
+                            head={['Claim', 'Verified', 'Unit', 'Decision', 'Finding']}
+                            rows={verified.assessments.map((x: Doc, i: number) => [
+                                x.code,
+                                x.verified ?? 'Excluded',
+                                x.unit,
+                                verified.claimDecisions?.[i]?.decision ?? verified.outcome,
+                                verified.claimDecisions?.[i]?.reason ?? verified.comment,
+                            ])}
+                        />
+                    </>
+                )}
+                {records.some((d) => d.actions?.length) && (
+                    <>
+                        <h3>Findings and corrective actions</h3>
+                        <Grid
+                            head={['ID', 'Record', 'Claim', 'Assigned to', 'Due', 'Status', 'Details']}
+                            rows={records.flatMap((d) => [
+                                ...(d.actions ?? []).map((f: Doc) => [
+                                    f.id,
+                                    `Review v${d.version}`,
+                                    f.profile,
+                                    who(f.assignee).name,
+                                    f.due ?? '—',
+                                    f.status,
+                                    `${f.kind} · ${f.severity} · ${f.description}${f.assessment ? ' · ' + f.assessment : ''}`,
+                                ]),
+                                ...(d.responses ?? []).map((r: Doc) => [
+                                    r.findingId,
+                                    `${d.action} v${d.version}`,
+                                    '—',
+                                    who(r.assignee).name,
+                                    '—',
+                                    r.status,
+                                    r.response,
+                                ]),
+                            ])}
+                        />
                     </>
                 )}
                 <Grid
@@ -349,6 +445,7 @@ function ReportPaper({ run, archived }: { run: Period; archived: boolean }) {
                             Evidence root <code>{a.evidenceRoot}</code>
                         </p>
                         <p>{a.scope}</p>
+                        <Grid head={['Endorsed claim', 'Quantity', 'Unit']} rows={a.quantities.map((x: Doc) => [x.code, x.verified, x.unit])} />
                         <ProofLink doc={a} />
                     </>
                 ) : (
@@ -377,8 +474,32 @@ export function Incoming({ doc }: { doc: Doc }) {
             <h3>
                 {who(doc.issuer).name} · {doc.type.replace(/([a-z])([A-Z])/g, '$1 $2')}
             </h3>
-            {doc.action === 'consent' && <p>Participation authorised for {doc.subjects.join(', ')}.</p>}
-            {doc.action === 'register' && (
+            {doc.action === 'consent' && (
+                <p>
+                    Participation {doc.decision ?? 'authorised'} for {doc.subjects.join(', ')}.
+                </p>
+            )}
+            {doc.action === 'register' && doc.decision && (
+                <>
+                    <b>
+                        {resultNames[doc.decision]} · {doc.policyVersion}
+                    </b>
+                    <p>
+                        {doc.reasonCode} · {doc.reason}
+                    </p>
+                    {doc.approvedScope.length > 0 && (
+                        <p>
+                            {doc.projectNumber} {doc.approvedScope.map((c: Doc) => `${c.site} / ${c.profile}`).join(', ')}
+                        </p>
+                    )}
+                    {doc.decision === 'rejected' && <p>{doc.reviewRoute}</p>}
+                    <details>
+                        <summary>Signed assessment</summary>
+                        <Tree value={doc} label='Decision' />
+                    </details>
+                </>
+            )}
+            {doc.action === 'register' && !doc.decision && (
                 <p>
                     {doc.projectNumber} · Plan accepted for {doc.profileVersions.join(', ')}.
                 </p>

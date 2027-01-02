@@ -69,7 +69,7 @@ export function resolver(id: string, baseUrl: string, sign: Sign, get: (key: str
                 sign({
                     protocol: 'org.open-dmrv',
                     version,
-                    profiles: ['oncm-pilot'],
+                    profiles: id === developer || actions.includes('register') ? ['oncm-pilot', 'oncm-registration'] : ['oncm-pilot'],
                     partyId: id,
                     agentId: id + '-api',
                     actions,
@@ -96,5 +96,29 @@ export function resolver(id: string, baseUrl: string, sign: Sign, get: (key: str
         }
         throw new ProtocolError('OBJECT_NOT_FOUND', 'Unknown local object.');
     }
-    return { publish, read };
+    function transition(objectId: string, status: string, reason: string) {
+        const previous = get('status:' + objectId);
+        const transitions: Record<string, string[]> = { active: ['suspended', 'revoked', 'expired'], suspended: ['active', 'revoked', 'expired'] };
+        if (!['Attestation', 'RegistrationResult'].includes(previous?.objectType) || !transitions[previous.status]?.includes(status))
+            throw new ProtocolError('CONFLICTING_REVISION', 'Status transition is unavailable. Revocation and expiry are final.');
+        if (typeof reason !== 'string' || reason.trim().length < 3 || reason.length > 500)
+            throw new ProtocolError('SCHEMA_INVALID', 'Give a public reason (3–500 characters).');
+        const effectiveFrom = now();
+        const updated = validate(
+            'Status',
+            sign({
+                objectId,
+                objectType: previous.objectType,
+                issuer: id,
+                status,
+                effectiveFrom,
+                reason: reason.trim(),
+                ...(status === 'revoked' ? { revokedAt: effectiveFrom } : {}),
+            })
+        );
+        put('status-history:' + objectId, [...(get('status-history:' + objectId) ?? []), previous]);
+        put('status:' + objectId, updated);
+        return updated;
+    }
+    return { publish, read, transition };
 }

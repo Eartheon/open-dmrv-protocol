@@ -127,14 +127,23 @@ export function Landing({ actor }: { actor: string }) {
 export function ProjectList({ actor, items, title }: { actor: string; items: Doc[]; title: (action: string) => string }) {
     const groups = Object.groupBy(items, (p) => p.projectId);
     const owner = actor === developer;
+    const registry = who(actor).roles.includes('register');
     return (
         <>
             <div className='heading'>
                 <div>
                     <div className='kicker'>
-                        {who(actor).name} · {owner ? 'Project implementor' : who(actor).roles.includes('consent') ? 'Farmer' : 'Participant'}
+                        {who(actor).name} ·{' '}
+                        {owner ? 'Project implementor' : registry ? 'Registry' : who(actor).roles.includes('consent') ? 'Farmer' : 'Participant'}
                     </div>
-                    <h1>Projects</h1>
+                    <h1>{registry ? 'Registration applications' : 'Projects'}</h1>
+                    {registry && items.length > 0 && (
+                        <p>
+                            {Object.entries(Object.groupBy(items, (p) => p.status))
+                                .map(([label, entries]) => `${label}: ${entries?.length}`)
+                                .join(' · ')}
+                        </p>
+                    )}
                     <p>
                         {owner
                             ? 'Open a monitoring period to resume work or review its report.'
@@ -169,7 +178,7 @@ export function ProjectList({ actor, items, title }: { actor: string; items: Doc
                     <section className='box portfolio' key={project}>
                         <h2>{first.name}</h2>
                         <p>
-                            {who(first.registry).name} · {first.profiles.join(' / ')} · {periods.length} {periods.length === 1 ? 'period' : 'periods'}
+                            {who(first.registry).name} · {periods.length} {periods.length === 1 ? 'entry' : 'entries'}
                         </p>
                         {periods
                             .sort((a, b) => b.start.localeCompare(a.start))
@@ -177,10 +186,16 @@ export function ProjectList({ actor, items, title }: { actor: string; items: Doc
                                 <a key={p.id} className='projectrow' href={projectsUrl(actor, p.id)}>
                                     <span>
                                         {p.start} → {p.end}
+                                        <small>
+                                            {p.profiles.join(' / ')} {p.application && `· Application v${p.application.revision}`}{' '}
+                                            {p.registry !== first.registry && who(p.registry).name}
+                                        </small>
+                                        {p.clock === 'simulation' && <small>Simulated replay</small>}
                                     </span>
                                     <span className='tag'>
-                                        {title(p.step.action)}
-                                        {p.status ? ' · ' + p.status : p.pending ? ' · pending' : ''}
+                                        {registry ? p.status : title(p.step.action)}
+                                        {!registry &&
+                                            (p.status ? ' · ' + p.status : p.decision === 'under_review' ? ' · Under review' : p.pending ? ' · pending' : '')}
                                     </span>
                                     <span aria-hidden='true'>→</span>
                                 </a>
